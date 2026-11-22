@@ -22,5 +22,11 @@
     <PackageReference Include="HanumanInstitute.LibMpv.Avalonia" Version="0.10.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Reference Include="SIADL.Avalonia">
+      <HintPath>Dependencies\SIADL.Avalonia.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
   <Import Project="Build/MpvNative.targets" />
 </Project>
