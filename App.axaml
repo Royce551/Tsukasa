@@ -12,5 +12,6 @@
     <Application.Styles>
         <FluentTheme />
         <StyleInclude Source="avares://SIADL.Avalonia/SIADL.axaml" />
+        <StyleInclude Source="/Styles/Base.axaml" />
     </Application.Styles>
 </Application>

@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Akane.Controls"
+             xmlns:vm="using:Akane.ViewModels"
+             x:Class="Akane.Views.Content.VideoPageView"
+             x:DataType="vm:VideoPageViewModel">
+    <controls:MpvVideoPlayer x:Name="Player"
+        Source="{Binding Video.FilePath}"
+        IsPaused="{Binding IsPaused, Mode=TwoWay}"
+        Volume="{Binding Volume, Mode=TwoWay}"
+        IsMuted="{Binding IsMuted, Mode=TwoWay}"
+        PlaybackSpeed="{Binding PlaybackSpeed, Mode=TwoWay}"
+        Position="{Binding Position, Mode=TwoWay}"
+        VideoTrackId="{Binding VideoTrackId, Mode=TwoWay}"
+        AudioTrackId="{Binding AudioTrackId, Mode=TwoWay}"
+        SubtitleTrackId="{Binding SubtitleTrackId, Mode=TwoWay}" />
+</UserControl>

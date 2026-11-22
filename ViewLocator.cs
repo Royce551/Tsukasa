@@ -2,37 +2,55 @@ using Akane.ViewModels;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 
-namespace Akane
+namespace Akane;
+
+[RequiresUnreferencedCode("Convention-based view lookup uses reflection.")]
+public class ViewLocator : IDataTemplate
 {
-    /// <summary>
-    /// Given a view model, returns the corresponding view if possible.
-    /// </summary>
-    [RequiresUnreferencedCode(
-        "Default implementation of ViewLocator involves reflection which may be trimmed away.",
-        Url = "https://docs.avaloniaui.net/docs/concepts/view-locator")]
-    public class ViewLocator : IDataTemplate
+    private readonly Dictionary<Type, Type?> _viewTypes = new();
+
+    // Each window supplies its own namespace while sharing the same page instance.
+    public string ViewNamespace { get; set; } = "Akane.Views";
+
+    public bool Match(object? data)
     {
-        public Control? Build(object? param)
+        return data is ViewModelBase && ResolveView(data.GetType()) != null;
+    }
+
+    public Control? Build(object? data)
+    {
+        if (data == null)
         {
-            if (param is null)
-                return null;
-
-            var name = param.GetType().FullName!.Replace("ViewModel", "View", StringComparison.Ordinal);
-            var type = Type.GetType(name);
-
-            if (type != null)
-            {
-                return (Control)Activator.CreateInstance(type)!;
-            }
-
-            return new TextBlock { Text = "Not Found: " + name };
+            return null;
         }
 
-        public bool Match(object? data)
+        var viewType = ResolveView(data.GetType());
+        if (viewType == null)
         {
-            return data is ViewModelBase;
+            return null;
         }
+
+        return (Control)Activator.CreateInstance(viewType)!;
+    }
+
+    private Type? ResolveView(Type viewModelType)
+    {
+        if (_viewTypes.TryGetValue(viewModelType, out var cachedType))
+        {
+            return cachedType;
+        }
+
+        var viewName = viewModelType.Name.Replace("ViewModel", "View", StringComparison.Ordinal);
+        var viewType = typeof(ViewLocator).Assembly.GetType($"{ViewNamespace}.{viewName}");
+        if (viewType != null && (!typeof(Control).IsAssignableFrom(viewType) || viewType.IsAbstract))
+        {
+            viewType = null;
+        }
+
+        _viewTypes.Add(viewModelType, viewType);
+        return viewType;
     }
 }

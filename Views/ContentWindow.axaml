@@ -1,0 +1,13 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Akane"
+        x:Class="Akane.Views.ContentWindow"
+        x:DataType="local:PresentationContext"
+        Title="Akane" Width="900" Height="600"
+        Background="{DynamicResource BackgroundColor}">
+    <Window.DataTemplates>
+        <local:ViewLocator ViewNamespace="Akane.Views.Content" />
+    </Window.DataTemplates>
+    <ContentControl Content="{Binding CurrentPage}" HorizontalContentAlignment="Stretch"
+                    VerticalContentAlignment="Stretch" />
+</Window>
