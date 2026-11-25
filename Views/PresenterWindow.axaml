@@ -9,7 +9,7 @@
         <local:ViewLocator ViewNamespace="Akane.Views.Presenter" />
     </Window.DataTemplates>
     <!-- The remaining rows provide a place for always-active presenter controls. -->
-    <Grid RowDefinitions="Auto,*,Auto">
+    <Grid RowDefinitions="Auto,*,Auto" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
         <StackPanel Margin="12" Spacing="8">
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button x:Name="BrowseButton" Click="BrowseVideoClicked">Browse video</Button>

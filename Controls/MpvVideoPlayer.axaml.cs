@@ -22,6 +22,7 @@ public partial class MpvVideoPlayer : UserControl
     private long _startedEntryId;
     private long _renderStart;
     private bool _updatingPosition;
+    private bool _updatingTrackSelection;
     private double? _requestedSeek;
 
     public MpvVideoPlayer()
@@ -90,7 +91,7 @@ public partial class MpvVideoPlayer : UserControl
         {
             RunPlaybackAction(context => context.Speed.Set(PlaybackSpeed));
         }
-        else if (HasMedia)
+        else if (HasMedia && !_updatingTrackSelection)
         {
             if (change.Property == VideoTrackIdProperty)
             {
@@ -128,6 +129,9 @@ public partial class MpvVideoPlayer : UserControl
             context.AudioReconfig -= OnTracksChanged;
             context.VideoReconfig -= OnTracksChanged;
             context.TrackListCount.Changed -= OnTracksChanged;
+            context.VideoId.Changed -= OnTracksChanged;
+            context.AudioId.Changed -= OnTracksChanged;
+            context.SubId.Changed -= OnTracksChanged;
             _renderer = null;
 
             // Detach first so Avalonia can free MPV's render context with the GL context current.
@@ -191,6 +195,9 @@ public partial class MpvVideoPlayer : UserControl
         context.AudioReconfig += OnTracksChanged;
         context.VideoReconfig += OnTracksChanged;
         context.TrackListCount.Changed += OnTracksChanged;
+        context.VideoId.Changed += OnTracksChanged;
+        context.AudioId.Changed += OnTracksChanged;
+        context.SubId.Changed += OnTracksChanged;
         _renderer = renderer;
         VideoHost.Children.Add(renderer);
         context.Volume.Set(Volume);
@@ -410,7 +417,25 @@ public partial class MpvVideoPlayer : UserControl
             return;
         }
 
-        Tracks = tracks;
+        // Publish MPV's actual selections, including automatic choices made at load.
+        // Binding feedback during this update must not issue new MPV track commands.
+        _updatingTrackSelection = true;
+        try
+        {
+            Tracks = tracks;
+            SetCurrentValue(VideoTrackIdProperty, FindSelectedTrackId(tracks, "Video"));
+            SetCurrentValue(AudioTrackIdProperty, FindSelectedTrackId(tracks, "Audio"));
+            SetCurrentValue(SubtitleTrackIdProperty, FindSelectedTrackId(tracks, "Subtitle") ?? SubtitlesOff);
+        }
+        finally
+        {
+            _updatingTrackSelection = false;
+        }
+    }
+
+    private static int? FindSelectedTrackId(List<MpvTrack> tracks, string type)
+    {
+        return tracks.Find(track => track.Type == type && track.IsSelected)?.Id;
     }
 
     private void ApplyVideoTrack(MpvContext context)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Input;
 using Akane.Controls;
 using Akane.Models;
@@ -60,8 +61,58 @@ public partial class VideoPageViewModel : ViewModelBase
     public partial IReadOnlyList<MpvTrack> Tracks { get; set; } = Array.Empty<MpvTrack>();
 
     [ObservableProperty]
+    public partial IReadOnlyList<TrackChoice> VideoTracks { get; private set; } =
+        new[] { new TrackChoice(null, "Automatic") };
+
+    [ObservableProperty]
+    public partial IReadOnlyList<TrackChoice> AudioTracks { get; private set; } =
+        new[] { new TrackChoice(null, "Automatic") };
+
+    [ObservableProperty]
+    public partial IReadOnlyList<TrackChoice> SubtitleTracks { get; private set; } =
+        new[] { new TrackChoice(null, "Automatic"), new TrackChoice(MpvVideoPlayer.SubtitlesOff, "Off") };
+
+    partial void OnTracksChanged(IReadOnlyList<MpvTrack> value)
+    {
+        // MPV reports reconfiguration after a selection. Preserve ItemsSource when only
+        // IsSelected changed so selection is not cleared and written back to MPV.
+        var videoTracks = GetTrackChoices("Video");
+        var audioTracks = GetTrackChoices("Audio");
+        var subtitleTracks = GetTrackChoices("Subtitle");
+        if (!VideoTracks.SequenceEqual(videoTracks))
+        {
+            VideoTracks = videoTracks;
+        }
+
+        if (!AudioTracks.SequenceEqual(audioTracks))
+        {
+            AudioTracks = audioTracks;
+        }
+
+        if (!SubtitleTracks.SequenceEqual(subtitleTracks))
+        {
+            SubtitleTracks = subtitleTracks;
+        }
+    }
+
+    private IReadOnlyList<TrackChoice> GetTrackChoices(string type)
+    {
+        var choices = new List<TrackChoice> { new(null, "Automatic") };
+        if (type == "Subtitle")
+        {
+            choices.Add(new TrackChoice(MpvVideoPlayer.SubtitlesOff, "Off"));
+        }
+
+        choices.AddRange(Tracks.Where(track => track.Type == type)
+            .Select(track => new TrackChoice(track.Id, track.Label)));
+        return choices;
+    }
+
+    [ObservableProperty]
     public partial ICommand? PlayCommand { get; set; }
 
     [ObservableProperty]
     public partial ICommand? StopCommand { get; set; }
 }
+
+public sealed record TrackChoice(int? Id, string Label);
