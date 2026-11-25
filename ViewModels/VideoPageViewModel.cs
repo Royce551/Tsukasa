@@ -34,10 +34,32 @@ public partial class VideoPageViewModel : ViewModelBase
     public partial double PlaybackSpeed { get; set; } = 1;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PositionString))]
     public partial double Position { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DurationString))]
     public partial double? Duration { get; set; }
+
+    public string PositionString => FormatPlaybackTime(Position);
+
+    public string DurationString => FormatPlaybackTime(Duration);
+
+    private static string FormatPlaybackTime(double? seconds)
+    {
+        if (seconds is not double value || !double.IsFinite(value) || value < 0)
+        {
+            return "--:--";
+        }
+
+        var time = TimeSpan.FromSeconds(value);
+        if (time.TotalHours >= 1)
+        {
+            return $"{(int)time.TotalHours}:{time.Minutes:00}:{time.Seconds:00}";
+        }
+
+        return $"{time.Minutes}:{time.Seconds:00}";
+    }
 
     [ObservableProperty]
     public partial bool CanSeek { get; set; }

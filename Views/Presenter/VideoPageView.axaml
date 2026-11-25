@@ -4,15 +4,16 @@
              x:Class="Akane.Views.Presenter.VideoPageView"
              x:DataType="vm:VideoPageViewModel">
     <DockPanel Margin="10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-        <StackPanel x:Name="PlaybackBar" DockPanel.Dock="Bottom"
-                    Orientation="Horizontal" HorizontalAlignment="Stretch">
-            <Slider Width="{Binding #PlaybackBar.Bounds.Width}"
+        <DockPanel x:Name="PlaybackBar" DockPanel.Dock="Bottom">
+            <TextBlock DockPanel.Dock="Left" Text="{Binding PositionString}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding DurationString}" Margin="5,0,0,0" VerticalAlignment="Center"/>
+            <Slider
                     Minimum="0" Maximum="{Binding Duration, TargetNullValue=1}"
                     Value="{Binding Position, Mode=TwoWay}" IsEnabled="{Binding CanSeek}"
                     AutomationProperties.Name="Playback position" />
-        </StackPanel>
-        <WrapPanel ItemSpacing="12" LineSpacing="12" IsEnabled="{Binding HasMedia}">
-            <StackPanel Spacing="4">
+        </DockPanel>
+        <WrapPanel ItemSpacing="12" LineSpacing="12" IsEnabled="{Binding HasMedia}" MaxWidth="1000" MaxHeight="500" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Spacing="4" VerticalAlignment="Stretch">
                 <TextBlock Text="Video track" />
                 <ListBox MinWidth="180" ItemsSource="{Binding VideoTracks}"
                           DisplayMemberBinding="{ReflectionBinding Label}"
@@ -20,7 +21,7 @@
                           SelectedValue="{Binding VideoTrackId, Mode=TwoWay}" VerticalAlignment="Stretch"
                           AutomationProperties.Name="Video track" />
             </StackPanel>
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="4" VerticalAlignment="Stretch">
                 <TextBlock Text="Audio track" />
                 <ListBox MinWidth="180" ItemsSource="{Binding AudioTracks}"
                           DisplayMemberBinding="{ReflectionBinding Label}"
@@ -28,7 +29,7 @@
                           SelectedValue="{Binding AudioTrackId, Mode=TwoWay}" VerticalAlignment="Stretch"
                           AutomationProperties.Name="Audio track" />
             </StackPanel>
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="4" VerticalAlignment="Stretch">
                 <TextBlock Text="Subtitle track" />
                 <ListBox MinWidth="180" ItemsSource="{Binding SubtitleTracks}"
                           DisplayMemberBinding="{ReflectionBinding Label}"
