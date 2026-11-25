@@ -31,9 +31,24 @@ public partial class MpvVideoPlayer : UserControl
 
         _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
         _updateTimer.Tick += UpdatePlayback;
+    }
 
-        PlayCommand = new RelayCommand(Play);
-        StopCommand = new RelayCommand(Stop);
+    private void InitializeComponentState()
+    {
+        if (_renderer == null || VideoHost.Children.Contains(_renderer))
+        {
+            return;
+        }
+
+        // Reloading this control replaces VideoHost. Reattach the renderer and reload
+        // the source because MPV stops playback when its OpenGL surface is detached.
+        if (_renderer.Parent is Panel previousHost)
+        {
+            previousHost.Children.Remove(_renderer);
+        }
+
+        VideoHost.Children.Add(_renderer);
+        PrepareSource();
     }
 
     /// <summary>The renderer owns this context until detachment.</summary>
@@ -41,6 +56,7 @@ public partial class MpvVideoPlayer : UserControl
 
     public void Reload() => PrepareSource();
 
+    [RelayCommand]
     public void Play()
     {
         SetCurrentValue(IsPausedProperty, false);
@@ -50,6 +66,7 @@ public partial class MpvVideoPlayer : UserControl
         }
     }
 
+    [RelayCommand]
     public void Stop()
     {
         _sourceToLoad = null;
@@ -59,6 +76,9 @@ public partial class MpvVideoPlayer : UserControl
         Status = string.IsNullOrWhiteSpace(Source) ? null : "Playback stopped";
         RunPlaybackAction(context => context.Stop().Invoke());
     }
+
+    [RelayCommand]
+    public void TogglePause() => IsPaused = !IsPaused;
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {

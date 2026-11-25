@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Windows.Input;
 using Avalonia;
 using Avalonia.Data;
 
@@ -152,8 +151,6 @@ public partial class MpvVideoPlayer
         private set => SetAndRaise(TracksProperty, ref _tracks, value);
     }
 
-    public ICommand PlayCommand { get; }
-    public ICommand StopCommand { get; }
 }
 
 public sealed record MpvTrack(int Id, string Type, string Label, bool IsSelected);

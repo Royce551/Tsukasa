@@ -5,6 +5,7 @@ using System.Windows.Input;
 using Akane.Controls;
 using Akane.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace Akane.ViewModels;
 
@@ -22,7 +23,10 @@ public partial class VideoPageViewModel : ViewModelBase
     public partial Video? Video { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPlaying))]
     public partial bool IsPaused { get; set; }
+
+    public bool IsPlaying => HasMedia && !IsPaused;
 
     [ObservableProperty]
     public partial double Volume { get; set; } = 100;
@@ -62,9 +66,12 @@ public partial class VideoPageViewModel : ViewModelBase
     }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SkipBackCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SkipForwardCommand))]
     public partial bool CanSeek { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPlaying))]
     public partial bool HasMedia { get; set; }
 
     [ObservableProperty]
@@ -135,6 +142,67 @@ public partial class VideoPageViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial ICommand? StopCommand { get; set; }
+
+    [RelayCommand]
+    private void TogglePause()
+    {
+        if (HasMedia)
+        {
+            IsPaused = !IsPaused;
+        }
+        else
+        {
+            PlayCommand?.Execute(null);
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleMute()
+    {
+        IsMuted = !IsMuted;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSeek))]
+    private void SkipBack()
+    {
+        Position = Math.Max(0, Position - 10);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSeek))]
+    private void SkipForward()
+    {
+        Position = Math.Min(Duration ?? double.MaxValue, Position + 10);
+    }
+
+    [RelayCommand]
+    private void PreviousVideo()
+    {
+        if (Video == null)
+        {
+            return;
+        }
+
+        var index = Presentation.Queue.IndexOf(Video);
+        if (index > 0)
+        {
+            Presentation.ShowVideo(Presentation.Queue[index - 1]);
+        }
+    }
+
+    [RelayCommand]
+    private void NextVideo()
+    {
+        if (Video == null)
+        {
+            return;
+        }
+
+        var index = Presentation.Queue.IndexOf(Video);
+        if (index >= 0 && index + 1 < Presentation.Queue.Count)
+        {
+            Presentation.ShowVideo(Presentation.Queue[index + 1]);
+        }
+    }
 }
 
 public sealed record TrackChoice(int? Id, string Label);

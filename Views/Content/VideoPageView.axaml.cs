@@ -6,11 +6,26 @@ namespace Akane.Views.Content;
 
 public partial class VideoPageView : UserControl
 {
+    private Controls.MpvVideoPlayer? _subscribedPlayer;
+
     public VideoPageView()
     {
         InitializeComponent();
-        Player.PropertyChanged += OnPlaybackPropertyChanged;
+        InitializeComponentState();
         DataContextChanged += (_, _) => PublishPlaybackState();
+    }
+
+    private void InitializeComponentState()
+    {
+        // HotAvalonia reruns this after replacing the XAML tree, without rerunning the constructor.
+        if (_subscribedPlayer != null)
+        {
+            _subscribedPlayer.PropertyChanged -= OnPlaybackPropertyChanged;
+        }
+
+        _subscribedPlayer = Player;
+        _subscribedPlayer.PropertyChanged += OnPlaybackPropertyChanged;
+        PublishPlaybackState();
     }
 
     private void OnPlaybackPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)

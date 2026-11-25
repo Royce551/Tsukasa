@@ -5,12 +5,69 @@
              x:DataType="vm:VideoPageViewModel">
     <DockPanel Margin="10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
         <DockPanel x:Name="PlaybackBar" DockPanel.Dock="Bottom">
-            <TextBlock DockPanel.Dock="Left" Text="{Binding PositionString}" Margin="0,0,5,0" VerticalAlignment="Center"/>
-            <TextBlock DockPanel.Dock="Right" Text="{Binding DurationString}" Margin="5,0,0,0" VerticalAlignment="Center"/>
+            <TextBlock DockPanel.Dock="Left" Text="{Binding PositionString}" Margin="0,1,0,0" VerticalAlignment="Center"/>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding DurationString}" Margin="0,1,0,0" VerticalAlignment="Center"/>
             <Slider
                     Minimum="0" Maximum="{Binding Duration, TargetNullValue=1}"
                     Value="{Binding Position, Mode=TwoWay}" IsEnabled="{Binding CanSeek}"
                     AutomationProperties.Name="Playback position" />
+        </DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" LastChildFill="False" Margin="0,0,0,5">
+            <Button DockPanel.Dock="Left" Theme="{StaticResource LinkButton}"
+                    Width="22" Height="22" VerticalAlignment="Center"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Command="{Binding PreviousVideoCommand}" Margin="0,0,0,0"
+                    ToolTip.Tip="Previous video" AutomationProperties.Name="Previous video">
+                <PathIcon Data="{StaticResource PreviousIcon}" Width="16" Height="16" />
+            </Button>
+            <Button DockPanel.Dock="Left" Theme="{StaticResource LinkButton}"
+                    Width="22" Height="22" VerticalAlignment="Center"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Command="{Binding TogglePauseCommand}" Margin="5,0,0,0"
+                    ToolTip.Tip="Play / pause" AutomationProperties.Name="Play / pause">
+                <Grid>
+                    <PathIcon Data="{StaticResource PlayIcon}" Width="16" Height="16"
+                              IsVisible="{Binding !IsPlaying}" />
+                    <PathIcon Data="{StaticResource PauseIcon}" Width="16" Height="16"
+                              IsVisible="{Binding IsPlaying}" />
+                </Grid>
+            </Button>
+            <Button DockPanel.Dock="Left" Theme="{StaticResource LinkButton}"
+                    Width="22" Height="22" VerticalAlignment="Center"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Command="{Binding NextVideoCommand}" Margin="5,0,0,0"
+                    ToolTip.Tip="Next video" AutomationProperties.Name="Next video">
+                <PathIcon Data="{StaticResource NextIcon}" Width="16" Height="16" />
+            </Button>
+
+            <Button DockPanel.Dock="Left" Theme="{StaticResource LinkButton}"
+                    Width="22" Height="22" VerticalAlignment="Center"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Command="{Binding SkipBackCommand}" Margin="10,0,0,0"
+                    ToolTip.Tip="Back 10 seconds" AutomationProperties.Name="Back 10 seconds">
+                <PathIcon Data="{StaticResource SkipBackIcon}" Width="16" Height="16" />
+            </Button>
+            <Button DockPanel.Dock="Left" Theme="{StaticResource LinkButton}"
+                    Width="22" Height="22" VerticalAlignment="Center"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Command="{Binding SkipForwardCommand}" Margin="5,0,0,0"
+                    ToolTip.Tip="Forward 10 seconds" AutomationProperties.Name="Forward 10 seconds">
+                <PathIcon Data="{StaticResource SkipForwardIcon}" Width="16" Height="16" />
+            </Button>
+            <Slider DockPanel.Dock="Right" Width="100" Minimum="0" Maximum="100"
+                    Value="{Binding Volume, Mode=TwoWay}" AutomationProperties.Name="Volume" />
+            <Button DockPanel.Dock="Right" Theme="{StaticResource LinkButton}"
+                    Width="22" Height="22" VerticalAlignment="Center"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Command="{Binding ToggleMuteCommand}" Margin="0"
+                    ToolTip.Tip="Toggle mute" AutomationProperties.Name="Toggle mute">
+                <Grid>
+                    <PathIcon Data="{StaticResource VolumeIcon}" Width="16" Height="16"
+                              IsVisible="{Binding !IsMuted}" />
+                    <PathIcon Data="{StaticResource MutedIcon}" Width="16" Height="16"
+                              IsVisible="{Binding IsMuted}" />
+                </Grid>
+            </Button>
         </DockPanel>
         <WrapPanel ItemSpacing="12" LineSpacing="12" IsEnabled="{Binding HasMedia}" MaxWidth="1000" MaxHeight="500" HorizontalAlignment="Center" VerticalAlignment="Center">
             <StackPanel Spacing="4" VerticalAlignment="Stretch">
