@@ -14,6 +14,13 @@ public partial class PresenterWindow : Window
 
     public event EventHandler? ContentFullscreenRequested;
 
+    public event EventHandler? ArrangeWindowsRequested;
+
+    private void ArrangeWindowsClicked(object? sender, RoutedEventArgs e)
+    {
+        ArrangeWindowsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     private void ContentFullscreenClicked(object? sender, RoutedEventArgs e)
     {
         ContentFullscreenRequested?.Invoke(this, EventArgs.Empty);

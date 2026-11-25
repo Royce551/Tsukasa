@@ -14,6 +14,7 @@
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button x:Name="BrowseButton" Click="BrowseVideoClicked">Browse video</Button>
                 <Button Click="ContentFullscreenClicked">Toggle content fullscreen</Button>
+                <Button Click="ArrangeWindowsClicked">Arrange windows</Button>
             </StackPanel>
             <TextBlock x:Name="BrowseError" IsVisible="False" TextWrapping="Wrap" />
         </StackPanel>

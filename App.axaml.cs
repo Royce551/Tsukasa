@@ -1,8 +1,11 @@
+using System;
+using System.Linq;
 using Akane.Views;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Platform;
 
 namespace Akane;
 
@@ -44,11 +47,55 @@ public partial class App : Application
                 }
             };
 
+            presenterWindow.ArrangeWindowsRequested += (_, _) =>
+            {
+                var primaryScreen = presenterWindow.Screens.Primary;
+                if (primaryScreen == null)
+                {
+                    return;
+                }
+
+                ArrangeWindow(presenterWindow, primaryScreen, WindowState.Maximized);
+
+                var contentScreen = presenterWindow.Screens.All.FirstOrDefault(screen => !screen.IsPrimary);
+                if (contentScreen != null)
+                {
+                    // Preserve the fullscreen toggle's restore state when arranging repeatedly.
+                    if (contentWindow.WindowState != WindowState.FullScreen)
+                    {
+                        previousContentState = contentWindow.WindowState;
+                        if (previousContentState == WindowState.Minimized)
+                        {
+                            previousContentState = WindowState.Normal;
+                        }
+                    }
+
+                    ArrangeWindow(contentWindow, contentScreen, WindowState.FullScreen);
+                }
+
+                presenterWindow.Activate();
+            };
+
             desktop.MainWindow = presenterWindow;
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
             presenterWindow.Opened += (_, _) => contentWindow.Show(presenterWindow);
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static void ArrangeWindow(Window window, Screen screen, WindowState state)
+    {
+        // Move a restored window first so maximizing/fullscreen uses the destination monitor.
+        window.WindowState = WindowState.Normal;
+        window.Position = screen.WorkingArea.Position;
+
+        // Fit the restored frame on the destination, including decorations and its DPI scale.
+        var frameSize = window.FrameSize ?? window.ClientSize;
+        var decorationWidth = frameSize.Width - window.ClientSize.Width;
+        var decorationHeight = frameSize.Height - window.ClientSize.Height;
+        window.Width = Math.Min(window.Width, screen.WorkingArea.Width / screen.Scaling - decorationWidth);
+        window.Height = Math.Min(window.Height, screen.WorkingArea.Height / screen.Scaling - decorationHeight);
+        window.WindowState = state;
     }
 }
