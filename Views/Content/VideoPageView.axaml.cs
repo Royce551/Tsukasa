@@ -15,6 +15,33 @@ public partial class VideoPageView : UserControl
         DataContextChanged += (_, _) => PublishPlaybackState();
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        InitializeComponentState();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_subscribedPlayer != null)
+        {
+            _subscribedPlayer.PropertyChanged -= OnPlaybackPropertyChanged;
+        }
+
+        // A rapid return can already have a new view for this page. The outgoing view
+        // must not clear that new player's commands or publish its own teardown state.
+        if (DataContext is VideoPageViewModel page && ReferenceEquals(page.PlayCommand, Player.PlayCommand))
+        {
+            page.PlayCommand = null;
+            page.StopCommand = null;
+            page.HasMedia = false;
+            page.CanSeek = false;
+            page.Status = null;
+        }
+
+        base.OnDetachedFromVisualTree(e);
+    }
+
     private void InitializeComponentState()
     {
         // HotAvalonia reruns this after replacing the XAML tree, without rerunning the constructor.
@@ -44,11 +71,16 @@ public partial class VideoPageView : UserControl
     {
         if (DataContext is VideoPageViewModel page)
         {
-            page.Duration = Player.Duration;
+            page.Duration = Player.Duration ?? page.Video?.Duration.TotalSeconds;
             page.CanSeek = Player.CanSeek;
             page.HasMedia = Player.HasMedia;
             page.Status = Player.Status;
-            page.Tracks = Player.Tracks;
+            // HasMedia can arrive before the populated track list. Publishing an empty
+            // list would clear the preset selection through the presenter's TwoWay binding.
+            if (Player.Tracks.Count > 0)
+            {
+                page.Tracks = Player.Tracks;
+            }
             page.PlayCommand = Player.PlayCommand;
             page.StopCommand = Player.StopCommand;
         }

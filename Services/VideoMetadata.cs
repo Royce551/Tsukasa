@@ -46,7 +46,7 @@ internal static class VideoMetadata
             }
 
             return new Video(fullPath, title ?? Path.GetFileNameWithoutExtension(fullPath),
-                TimeSpan.FromSeconds(seconds), coverImage);
+                TimeSpan.FromSeconds(seconds), coverImage, MpvTrackReader.Read(context));
         }, cancellationToken);
     }
 }

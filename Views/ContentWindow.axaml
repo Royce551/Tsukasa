@@ -8,6 +8,10 @@
     <Window.DataTemplates>
         <local:ViewLocator ViewNamespace="Akane.Views.Content" />
     </Window.DataTemplates>
-    <ContentControl Content="{Binding CurrentPage}" HorizontalContentAlignment="Stretch"
-                    VerticalContentAlignment="Stretch" />
+    <TransitioningContentControl Content="{Binding CurrentPage}" Background="Black"
+                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+        <TransitioningContentControl.PageTransition>
+            <CrossFade Duration="0:0:0.25" />
+        </TransitioningContentControl.PageTransition>
+    </TransitioningContentControl>
 </Window>

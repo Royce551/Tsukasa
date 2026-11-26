@@ -185,7 +185,7 @@ public partial class VideoPageViewModel : ViewModelBase
         var index = Presentation.Queue.IndexOf(Video);
         if (index > 0)
         {
-            Presentation.ShowVideo(Presentation.Queue[index - 1]);
+            Presentation.ShowContent(Presentation.Queue[index - 1]);
         }
     }
 
@@ -200,7 +200,7 @@ public partial class VideoPageViewModel : ViewModelBase
         var index = Presentation.Queue.IndexOf(Video);
         if (index >= 0 && index + 1 < Presentation.Queue.Count)
         {
-            Presentation.ShowVideo(Presentation.Queue[index + 1]);
+            Presentation.ShowContent(Presentation.Queue[index + 1]);
         }
     }
 }

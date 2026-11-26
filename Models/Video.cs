@@ -1,25 +1,29 @@
 using System;
+using System.Collections.Generic;
+using Akane.Controls;
 using Avalonia.Media;
-using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Akane.Models;
 
-/// <summary>A queue entry whose length is read from the media file before insertion.</summary>
-public sealed class Video : ObservableObject
+/// <summary>A queue entry whose duration is read from the media file before insertion.</summary>
+public sealed class Video : PresentationContent
 {
     private string _title;
     private IImage? _coverImage;
 
-    internal Video(string filePath, string title, TimeSpan length, IImage? coverImage)
+    internal Video(string filePath, string title, TimeSpan duration, IImage? coverImage,
+        IReadOnlyList<MpvTrack> tracks)
+        : base(duration)
     {
         FilePath = filePath;
         _title = title;
-        Length = length;
         _coverImage = coverImage;
+        Tracks = tracks;
     }
 
     public string FilePath { get; }
-    public TimeSpan Length { get; }
+
+    public IReadOnlyList<MpvTrack> Tracks { get; }
 
     public string Title
     {
