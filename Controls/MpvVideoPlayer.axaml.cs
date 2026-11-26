@@ -10,7 +10,6 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using HanumanInstitute.LibMpv;
-using HanumanInstitute.LibMpv.Avalonia;
 using HanumanInstitute.LibMpv.Core;
 
 namespace Akane.Controls;
@@ -18,7 +17,7 @@ namespace Akane.Controls;
 public partial class MpvVideoPlayer : UserControl
 {
     private readonly DispatcherTimer updateTimer;
-    private OpenGlView? renderer;
+    private MpvOpenGlView? renderer;
     private string? sourceToLoad;
     private long? currentEntryId;
     private long startedEntryId;
@@ -162,6 +161,7 @@ public partial class MpvVideoPlayer : UserControl
 
         if (renderer is { } videoRenderer)
         {
+            videoRenderer.RenderContextReady -= OnRenderContextReady;
             var context = videoRenderer.MpvContext;
             context.StartFile -= OnStartFile;
             context.FileLoaded -= OnFileLoaded;
@@ -205,6 +205,7 @@ public partial class MpvVideoPlayer : UserControl
             renderStart = Stopwatch.GetTimestamp();
             Status = "Loading media.";
             updateTimer.Start();
+            LoadPendingSource();
         }
         catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException
                                       or BadImageFormatException or MpvException)
@@ -224,12 +225,16 @@ public partial class MpvVideoPlayer : UserControl
 
         // Check the native loader before constructing OpenGlView, which creates an MPV core eagerly.
         MpvApi.ClientApiVersion();
-        var videoRenderer = new OpenGlView
+        var videoRenderer = new MpvOpenGlView
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch
         };
         var context = videoRenderer.MpvContext;
+        // MPV's default render timing can block Avalonia's compositor for a video
+        // frame interval. Let MPV schedule rendering without that blocking wait.
+        context.SetPropertyDouble("video-timing-offset", 0);
+        videoRenderer.RenderContextReady += OnRenderContextReady;
         context.StartFile += OnStartFile;
         context.FileLoaded += OnFileLoaded;
         context.EndFile += OnEndFile;
@@ -257,9 +262,17 @@ public partial class MpvVideoPlayer : UserControl
 
         try
         {
-            if (sourceToLoad is { } source)
+            if (sourceToLoad != null)
             {
-                LoadWhenRendererIsReady(context, source);
+                // This is only a watchdog. Media loading is driven by the render
+                // context's readiness notification rather than this polling timer.
+                if (IsEffectivelyVisible && Stopwatch.GetElapsedTime(renderStart) > TimeSpan.FromSeconds(5))
+                {
+                    sourceToLoad = null;
+                    updateTimer.Stop();
+                    Status = "MPV could not initialize OpenGL video on this device.";
+                }
+
                 return;
             }
 
@@ -291,31 +304,40 @@ public partial class MpvVideoPlayer : UserControl
         }
     }
 
-    private void LoadWhenRendererIsReady(MpvContext context, string source)
+    private void OnRenderContextReady(object? sender, EventArgs e)
     {
-        // Loading before libmpv has its OpenGL render context can fail to initialize video.
-        if (!context.IsCustomRendering())
+        if (sender == renderer)
         {
-            if (IsEffectivelyVisible && Stopwatch.GetElapsedTime(renderStart) > TimeSpan.FromSeconds(5))
-            {
-                sourceToLoad = null;
-                updateTimer.Stop();
-                Status = "MPV could not initialize OpenGL video on this device.";
-            }
+            LoadPendingSource();
+        }
+    }
 
+    private void LoadPendingSource()
+    {
+        if (renderer is not { IsRenderContextReady: true } videoRenderer || sourceToLoad is not { } source)
+        {
             return;
         }
 
         sourceToLoad = null;
-        context.Pause.Set(IsPaused);
-        // Apply saved selections before loading so playback starts with the intended tracks.
-        ApplyVideoTrack(context);
-        ApplyAudioTrack(context);
-        ApplySubtitleTrack(context);
-        ApplySecondarySubtitleTrack(context);
-        context.LoadFile(source).Invoke();
-        // The ID correlates events across rapid source changes, even when the same file is reopened.
-        currentEntryId = context.GetProperty<long>("playlist/0/id");
+        try
+        {
+            var context = videoRenderer.MpvContext;
+            context.Pause.Set(IsPaused);
+            // Apply saved selections before loading so playback starts with the intended tracks.
+            ApplyVideoTrack(context);
+            ApplyAudioTrack(context);
+            ApplySubtitleTrack(context);
+            ApplySecondarySubtitleTrack(context);
+            context.LoadFile(source).Invoke();
+            // The ID correlates events across rapid source changes, even when the same file is reopened.
+            currentEntryId = context.GetProperty<long>("playlist/0/id");
+        }
+        catch (MpvException error)
+        {
+            updateTimer.Stop();
+            Status = $"Could not start MPV. {error.Message}";
+        }
     }
 
     private void UpdatePosition(MpvContext context)

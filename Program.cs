@@ -16,6 +16,10 @@ namespace Akane
         public static AppBuilder BuildAvaloniaApp()
             => AppBuilder.Configure<App>()
                 .UsePlatformDetect()
+                .With(new Win32PlatformOptions
+                {
+                    UseCompositionSwapChain = true
+                })
                 .LogToTrace();
     }
 }
