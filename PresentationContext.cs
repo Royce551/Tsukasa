@@ -35,6 +35,9 @@ public sealed partial class PresentationContext : ObservableObject
     public PresentationQueue Queue { get; } = new();
 
     [ObservableProperty]
+    public partial bool IsDeleteMode { get; set; }
+
+    [ObservableProperty]
     public partial ViewModelBase CurrentPage { get; private set; }
 
     [ObservableProperty]
@@ -151,7 +154,7 @@ public sealed partial class PresentationContext : ObservableObject
         IImage? coverImage = null, CancellationToken cancellationToken = default)
     {
         var video = await VideoMetadata.ReadAsync(filePath, title, coverImage, cancellationToken);
-        await Dispatcher.UIThread.InvokeAsync(() => Queue.Add(video));
+        await Dispatcher.UIThread.InvokeAsync(() => Queue.AddVideo(video));
         return video;
     }
 

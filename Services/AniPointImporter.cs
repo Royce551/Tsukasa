@@ -59,12 +59,9 @@ internal sealed class AniPointImporter(HttpClient httpClient)
                 var duration = show.Duration is > 0 ? TimeSpan.FromMinutes(show.Duration.Value) : TimeSpan.Zero;
                 foreach (var episode in entry.Episodes)
                 {
-                    if (queue.Count > 0)
-                    {
-                        queue.Add(new Transition());
-                    }
-
-                    queue.Add(new Video(show.Id, episode, show.DisplayTitle, duration, images.Cover, images.Banner));
+                    var video = new Video(show.Id, episode, show.DisplayTitle, duration, images.Cover, images.Banner);
+                    queue.Add(video.Transition);
+                    queue.Add(video);
                 }
             }
 

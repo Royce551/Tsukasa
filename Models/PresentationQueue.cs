@@ -13,6 +13,12 @@ public sealed class PresentationQueue : ObservableCollection<PresentationContent
 
     public QueueSetup Setup { get; } = new();
 
+    public void AddVideo(Video video)
+    {
+        Add(video.Transition);
+        Add(video);
+    }
+
     protected override void InsertItem(int index, PresentationContent item)
     {
         if (index == 0 || item is QueueSetup)
@@ -30,7 +36,12 @@ public sealed class PresentationQueue : ObservableCollection<PresentationContent
             throw new InvalidOperationException("Queue setup cannot be removed.");
         }
 
+        var video = this[index] as Video;
         base.RemoveItem(index);
+        if (video != null && index > 1 && ReferenceEquals(this[index - 1], video.Transition))
+        {
+            base.RemoveItem(index - 1);
+        }
     }
 
     protected override void SetItem(int index, PresentationContent item)

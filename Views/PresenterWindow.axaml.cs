@@ -2,11 +2,13 @@ using System;
 using System.Linq;
 using Akane.Models;
 using Akane.Views.Dialogs;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace Akane.Views;
 
@@ -38,6 +40,45 @@ public partial class PresenterWindow : Window
     public event EventHandler? ContentFullscreenRequested;
 
     public event EventHandler? ArrangeWindowsRequested;
+
+    private void QueueListBoxAttached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (sender is ListBox list)
+        {
+            // Handle delete clicks before selection changes, including after XAML reloads.
+            list.RemoveHandler(PointerPressedEvent, QueueEntryPointerPressed);
+            list.AddHandler(PointerPressedEvent, QueueEntryPointerPressed, RoutingStrategies.Tunnel);
+        }
+    }
+
+    private void QueueContainerPrepared(object? sender, ContainerPreparedEventArgs e)
+    {
+        var canInteract = e.Container.DataContext is not Transition;
+        e.Container.IsEnabled = canInteract;
+        e.Container.Focusable = canInteract;
+    }
+
+    private void QueueEntryPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is not PresentationContext { IsDeleteMode: true } presentation ||
+            !e.GetCurrentPoint(QueueListBox).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        var container = (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true);
+        if (container == null)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        // Queue setup is permanent, and transitions are removed with their videos.
+        if (container.DataContext is Video video)
+        {
+            presentation.Queue.Remove(video);
+        }
+    }
 
     private void ArrangeWindowsClicked(object? sender, RoutedEventArgs e)
     {

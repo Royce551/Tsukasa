@@ -28,6 +28,7 @@ public sealed partial class Video : PresentationContent
         this.title = title;
         this.coverImage = coverImage;
         Tracks = tracks;
+        Transition = new Transition(this);
     }
 
     internal Video(int aniListId, int episodeNumber, string title, TimeSpan estimatedDuration,
@@ -84,6 +85,8 @@ public sealed partial class Video : PresentationContent
     }
 
     public VideoSettings Settings { get; } = new();
+
+    public Transition Transition { get; }
 
     /// <summary>Raised on the UI thread when playback finishes naturally, excluding stops and errors.</summary>
     public event EventHandler? PlaybackFinished;

@@ -4,7 +4,10 @@ namespace Akane.Models;
 
 public sealed class Transition : PresentationContent
 {
-    public Transition() : base(TimeSpan.FromSeconds(5))
+    public Transition(Video video) : base(TimeSpan.FromSeconds(5))
     {
+        Video = video;
     }
+
+    public Video Video { get; }
 }
