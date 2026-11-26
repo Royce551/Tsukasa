@@ -155,6 +155,18 @@ public sealed partial class PresentationContext : ObservableObject
         return video;
     }
 
+    public async Task AssignVideoFileAsync(Video video, string filePath, CancellationToken cancellationToken = default)
+    {
+        await video.AssignFileAsync(filePath, cancellationToken);
+        if (CurrentPage is VideoPageViewModel page && page.Video == video)
+        {
+            page.Position = 0;
+            page.Duration = video.Duration.TotalSeconds;
+        }
+
+        UpdateSchedule();
+    }
+
     public async Task ImportAniPointAsync(string json, CancellationToken cancellationToken = default)
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));

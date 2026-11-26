@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Akane.Controls;
 using Akane.Services;
@@ -38,14 +40,26 @@ public sealed partial class Video : PresentationContent
         _bannerImage = bannerImage;
     }
 
-    public string? FilePath { get; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FileName))]
+    [NotifyPropertyChangedFor(nameof(HasVideoFile))]
+    public partial string? FilePath { get; private set; }
+
+    public string? FileName => Path.GetFileName(FilePath);
+
+    public bool HasVideoFile => !string.IsNullOrWhiteSpace(FilePath);
+
+    [ObservableProperty]
+    public partial bool IsImportingFile { get; private set; }
 
     public int? AniListId { get; }
 
     public int? EpisodeNumber { get; }
 
     /// <summary>True for imported durations, including zero when AniList has no estimate.</summary>
-    public bool IsDurationEstimated { get; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DurationText))]
+    public partial bool IsDurationEstimated { get; private set; }
 
     public string DurationText
     {
@@ -87,6 +101,42 @@ public sealed partial class Video : PresentationContent
     {
         get => _bannerImage;
         set => SetProperty(ref _bannerImage, value);
+    }
+
+    public async Task AssignFileAsync(string path, CancellationToken cancellationToken = default)
+    {
+        if (IsImportingFile)
+        {
+            throw new InvalidOperationException("A video file is already being imported for this entry.");
+        }
+
+        IsImportingFile = true;
+        try
+        {
+            var metadata = await VideoMetadata.ReadAsync(path, Title, CoverImage, cancellationToken);
+            if (!metadata.Tracks.Any(track => track.Type == "Video"))
+            {
+                throw new InvalidDataException("The selected file does not contain a video track.");
+            }
+
+            // Commit only after probing succeeds. Track IDs and external subtitles
+            // belong to the previous file, while the show's title and artwork stay intact.
+            Settings.VideoTrackId = null;
+            Settings.AudioTrackId = null;
+            Settings.SubtitleTrackId = null;
+            Settings.SecondarySubtitleTrackId = MpvVideoPlayer.SubtitlesOff;
+            Settings.ExternalSubtitleFiles = Array.Empty<string>();
+            Tracks = metadata.Tracks;
+            Duration = metadata.Duration;
+            IsDurationEstimated = false;
+            OnPropertyChanged(nameof(DurationText));
+            // Publish the source last so the player loads with the new metadata and settings.
+            FilePath = metadata.FilePath;
+        }
+        finally
+        {
+            IsImportingFile = false;
+        }
     }
 
     [RelayCommand]

@@ -4,7 +4,19 @@
              x:Class="Akane.Views.Presenter.VideoPageView"
              x:DataType="vm:VideoPageViewModel">
     <DockPanel Margin="10,5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-        <TextBlock DockPanel.Dock="Top" FontWeight="Bold" FontSize="16" Text="Current Video"/>
+        <StackPanel DockPanel.Dock="Top" Spacing="5">
+            <TextBlock FontWeight="Bold" FontSize="16" TextWrapping="Wrap">
+                <TextBlock.Text>
+                    <MultiBinding StringFormat="{}{0} Episode {1}">
+                        <Binding Path="Video.Title" />
+                        <Binding Path="Video.EpisodeNumber" />
+                    </MultiBinding>
+                </TextBlock.Text>
+            </TextBlock>
+            <Button x:Name="ImportVideoButton" Click="ImportVideoClicked" HorizontalAlignment="Left"
+                    IsEnabled="{Binding !Video.IsImportingFile}">Import video file...</Button>
+            <TextBlock x:Name="VideoImportError" IsVisible="False" TextWrapping="Wrap" />
+        </StackPanel>
         <DockPanel x:Name="PlaybackBar" DockPanel.Dock="Bottom">
             <TextBlock DockPanel.Dock="Left" Text="{Binding PositionString}" Margin="0,1,0,0" VerticalAlignment="Center"/>
             <TextBlock DockPanel.Dock="Right" Text="{Binding DurationString}" Margin="0,1,0,0" VerticalAlignment="Center"/>

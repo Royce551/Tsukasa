@@ -1,7 +1,11 @@
 using System;
+using System.Linq;
+using Akane.Models;
 using Akane.Views.Dialogs;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Input;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 
 namespace Akane.Views;
@@ -43,6 +47,49 @@ public partial class PresenterWindow : Window
     private void ContentFullscreenClicked(object? sender, RoutedEventArgs e)
     {
         ContentFullscreenRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static string? GetDroppedFilePath(DragEventArgs e)
+    {
+        var files = e.DataTransfer.TryGetFiles()?.ToArray();
+        if (files is not { Length: 1 } || files[0] is not IStorageFile file)
+        {
+            return null;
+        }
+
+        return file.TryGetLocalPath();
+    }
+
+    private void VideoEntryDragOver(object? sender, DragEventArgs e)
+    {
+        e.DragEffects = DragDropEffects.None;
+        if (sender is Control { DataContext: Video { IsImportingFile: false } } && GetDroppedFilePath(e) != null)
+        {
+            e.DragEffects = DragDropEffects.Copy;
+        }
+
+        e.Handled = true;
+    }
+
+    private async void VideoEntryDrop(object? sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is not Control { DataContext: Video video } || video.IsImportingFile ||
+            DataContext is not PresentationContext presentation || GetDroppedFilePath(e) is not { } path)
+        {
+            return;
+        }
+
+        BrowseError.IsVisible = false;
+        try
+        {
+            await presentation.AssignVideoFileAsync(video, path);
+        }
+        catch (Exception error)
+        {
+            BrowseError.Text = $"Could not import video file. {error.Message}";
+            BrowseError.IsVisible = true;
+        }
     }
 
     private async void ImportAniPointClicked(object? sender, RoutedEventArgs e)
