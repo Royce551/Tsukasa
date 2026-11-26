@@ -23,6 +23,11 @@ public partial class PresenterWindow : Window
         scheduleTimer.Tick += UpdateSchedule;
         Opened += (_, _) =>
         {
+            if (Avalonia.Controls.Design.IsDesignMode)
+            {
+                return;
+            }
+
             UpdateSchedule(this, EventArgs.Empty);
             scheduleTimer.Start();
         };

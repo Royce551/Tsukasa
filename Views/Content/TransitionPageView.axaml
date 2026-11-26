@@ -1,7 +1,34 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:Akane.ViewModels"
-             x:Class="Akane.Views.Content.TransitionPageView"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:design="using:Akane.Design"
+             Design.DataContext="{x:Static design:DesignData.TransitionPage}"
+             xmlns:vm="using:Akane.ViewModels"  Background="Black"
+             x:Class="Akane.Views.Content.TransitionPageView" d:DesignHeight="600" d:DesignWidth="800"
              x:DataType="vm:TransitionPageViewModel">
-    <Grid />
+    <Viewbox Stretch="Uniform">
+        <ThemeVariantScope RequestedThemeVariant="Dark">
+			<StackPanel Width="400" Margin="10" VerticalAlignment="Center">
+                <!--<Image Margin="-10,-10,-10,20" HorizontalAlignment="Stretch" Source="{Binding Video.BannerImage}" RenderOptions.BitmapInterpolationMode="HighQuality"/>-->
+				<TextBlock Text="Next up:" FontWeight="Bold" FontSize="18"/>
+                <DockPanel>
+					<Image DockPanel.Dock="Left" Source="{Binding Video.CoverImage}" RenderOptions.BitmapInterpolationMode="HighQuality" Height="125"/>
+                    <StackPanel Margin="10,0">
+						<TextBlock Text="{Binding Video.Title}" FontWeight="Bold" FontSize="16"/>
+                        <StackPanel Orientation="Horizontal">
+							<TextBlock Text="Episode "/>
+                            <TextBlock Text="{Binding Video.EpisodeNumber}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+							<TextBlock Text="Anime "/>
+                            <TextBlock Text="{Binding VideoPosition}"/>
+                            <TextBlock Text="/"/>
+                            <TextBlock Text="{Binding TotalVideos}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+            </StackPanel>
+        </ThemeVariantScope>
+    </Viewbox>
+    
 </UserControl>

@@ -1,5 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:design="using:Akane.Design"
+        Design.DataContext="{x:Static design:DesignData.Presentation}"
         xmlns:local="using:Akane"
         x:Class="Akane.Views.ContentWindow"
         x:DataType="local:PresentationContext"

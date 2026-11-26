@@ -1,5 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:Akane.Design"
+             Design.DataContext="{x:Static design:DesignData.VideoPage}"
              xmlns:vm="using:Akane.ViewModels"
              x:Class="Akane.Views.Presenter.VideoPageView"
              x:DataType="vm:VideoPageViewModel">

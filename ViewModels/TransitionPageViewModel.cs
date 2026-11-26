@@ -29,6 +29,8 @@ public sealed partial class TransitionPageViewModel : ViewModelBase
 
     public Transition Transition { get; }
 
+    public Video Video => Transition.Video;
+
     /// <summary>The corresponding video's one-based position, or zero if it is not queued.</summary>
     public int VideoPosition
     {
@@ -52,6 +54,11 @@ public sealed partial class TransitionPageViewModel : ViewModelBase
 
     internal void Start()
     {
+        if (Avalonia.Controls.Design.IsDesignMode)
+        {
+            return;
+        }
+
         Presentation.Queue.CollectionChanged += QueueChanged;
         timer.Start();
     }

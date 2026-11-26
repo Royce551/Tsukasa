@@ -185,7 +185,7 @@ public partial class MpvVideoPlayer : UserControl
 
     private void PrepareSource()
     {
-        if (!this.IsAttachedToVisualTree())
+        if (Avalonia.Controls.Design.IsDesignMode || !this.IsAttachedToVisualTree())
         {
             return;
         }

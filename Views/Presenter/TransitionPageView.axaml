@@ -1,10 +1,20 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:design="using:Akane.Design"
+             Design.DataContext="{x:Static design:DesignData.TransitionPage}"
              xmlns:vm="using:Akane.ViewModels"
              x:Class="Akane.Views.Presenter.TransitionPageView"
              x:DataType="vm:TransitionPageViewModel">
     <!-- Reserve the video view's timeline row and pause-button slot so navigation stays aligned. -->
     <DockPanel Margin="10,5" LastChildFill="False">
+        <TextBlock DockPanel.Dock="Top" FontWeight="Bold" FontSize="16" TextWrapping="Wrap">
+            <TextBlock.Text>
+                <MultiBinding StringFormat="Transition to {0} Episode {1}">
+                    <Binding Path="Video.Title" />
+                    <Binding Path="Video.EpisodeNumber" />
+                </MultiBinding>
+            </TextBlock.Text>
+        </TextBlock>
         <DockPanel DockPanel.Dock="Bottom" LastChildFill="False" Height="25" Margin="0,0,0,30">
             <Button DockPanel.Dock="Left" Theme="{StaticResource LinkButton}" Margin="0"
                     Width="22" Height="22" VerticalAlignment="Center"
