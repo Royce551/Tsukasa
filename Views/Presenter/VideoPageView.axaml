@@ -24,7 +24,7 @@
             <Button DockPanel.Dock="Left" Theme="{StaticResource LinkButton}"
                     Width="22" Height="22" VerticalAlignment="Center"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                    Command="{Binding TogglePauseCommand}" Margin="5,0,0,0"
+                    Command="{Binding TogglePauseCommand}" Margin="5,0,0,0" HotKeyManager.HotKey="Space"
                     ToolTip.Tip="Play / pause" AutomationProperties.Name="Play / pause">
                 <Grid>
                     <PathIcon Data="{StaticResource PlayIcon}" Width="16" Height="16"
@@ -46,13 +46,13 @@
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                     Command="{Binding SkipBackCommand}" Margin="10,0,0,0"
                     ToolTip.Tip="Back 10 seconds" AutomationProperties.Name="Back 10 seconds">
-                <PathIcon Data="{StaticResource SkipBackIcon}" Width="16" Height="16" />
+                <PathIcon Data="{StaticResource SkipBackIcon}" Width="16" Height="16" HotKeyManager.HotKey="Left"/>
             </Button>
             <Button DockPanel.Dock="Left" Theme="{StaticResource LinkButton}"
                     Width="22" Height="22" VerticalAlignment="Center"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                     Command="{Binding SkipForwardCommand}" Margin="5,0,0,0"
-                    ToolTip.Tip="Forward 10 seconds" AutomationProperties.Name="Forward 10 seconds">
+                    ToolTip.Tip="Forward 10 seconds" AutomationProperties.Name="Forward 10 seconds" HotKeyManager.HotKey="Right">
                 <PathIcon Data="{StaticResource SkipForwardIcon}" Width="16" Height="16" />
             </Button>
             <Slider DockPanel.Dock="Right" Width="100" Minimum="0" Maximum="100"
@@ -70,7 +70,7 @@
                 </Grid>
             </Button>
         </DockPanel>
-        <WrapPanel ItemSpacing="12" LineSpacing="12" MaxWidth="1000" MaxHeight="500" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <WrapPanel ItemSpacing="12" LineSpacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
             <StackPanel Spacing="4" VerticalAlignment="Stretch">
                 <TextBlock Text="Video track" />
                 <ListBox MinWidth="180" ItemsSource="{Binding Video.VideoTracks}"
