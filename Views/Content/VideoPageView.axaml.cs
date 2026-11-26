@@ -71,7 +71,7 @@ public partial class VideoPageView : UserControl
     {
         if (DataContext is VideoPageViewModel page)
         {
-            page.Duration = Player.Duration ?? page.Video?.Duration.TotalSeconds;
+            page.Duration = Player.Duration ?? page.Video.Duration.TotalSeconds;
             page.CanSeek = Player.CanSeek;
             page.HasMedia = Player.HasMedia;
             page.Status = Player.Status;
@@ -79,7 +79,7 @@ public partial class VideoPageView : UserControl
             // list would clear the preset selection through the presenter's TwoWay binding.
             if (Player.Tracks.Count > 0)
             {
-                page.Tracks = Player.Tracks;
+                page.Video.Tracks = Player.Tracks;
             }
             page.PlayCommand = Player.PlayCommand;
             page.StopCommand = Player.StopCommand;

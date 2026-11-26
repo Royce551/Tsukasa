@@ -56,7 +56,7 @@
                 <PathIcon Data="{StaticResource SkipForwardIcon}" Width="16" Height="16" />
             </Button>
             <Slider DockPanel.Dock="Right" Width="100" Minimum="0" Maximum="100"
-                    Value="{Binding Volume, Mode=TwoWay}" AutomationProperties.Name="Volume" />
+                    Value="{Binding Video.Settings.Volume, Mode=TwoWay}" AutomationProperties.Name="Volume" />
             <Button DockPanel.Dock="Right" Theme="{StaticResource LinkButton}"
                     Width="22" Height="22" VerticalAlignment="Center"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
@@ -64,36 +64,38 @@
                     ToolTip.Tip="Toggle mute" AutomationProperties.Name="Toggle mute">
                 <Grid>
                     <PathIcon Data="{StaticResource VolumeIcon}" Width="16" Height="16"
-                              IsVisible="{Binding !IsMuted}" />
+                              IsVisible="{Binding !Video.Settings.IsMuted}" />
                     <PathIcon Data="{StaticResource MutedIcon}" Width="16" Height="16"
-                              IsVisible="{Binding IsMuted}" />
+                              IsVisible="{Binding Video.Settings.IsMuted}" />
                 </Grid>
             </Button>
         </DockPanel>
-        <WrapPanel ItemSpacing="12" LineSpacing="12" IsEnabled="{Binding HasMedia}" MaxWidth="1000" MaxHeight="500" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <WrapPanel ItemSpacing="12" LineSpacing="12" MaxWidth="1000" MaxHeight="500" HorizontalAlignment="Center" VerticalAlignment="Center">
             <StackPanel Spacing="4" VerticalAlignment="Stretch">
                 <TextBlock Text="Video track" />
-                <ListBox MinWidth="180" ItemsSource="{Binding VideoTracks}"
+                <ListBox MinWidth="180" ItemsSource="{Binding Video.VideoTracks}"
                           DisplayMemberBinding="{ReflectionBinding Label}"
                           SelectedValueBinding="{ReflectionBinding Id}"
-                          SelectedValue="{Binding VideoTrackId, Mode=TwoWay}" VerticalAlignment="Stretch"
+                          SelectedValue="{Binding Video.Settings.VideoTrackId, Mode=TwoWay}" VerticalAlignment="Stretch"
                           AutomationProperties.Name="Video track" />
             </StackPanel>
             <StackPanel Spacing="4" VerticalAlignment="Stretch">
                 <TextBlock Text="Audio track" />
-                <ListBox MinWidth="180" ItemsSource="{Binding AudioTracks}"
+                <ListBox MinWidth="180" ItemsSource="{Binding Video.AudioTracks}"
                           DisplayMemberBinding="{ReflectionBinding Label}"
                           SelectedValueBinding="{ReflectionBinding Id}"
-                          SelectedValue="{Binding AudioTrackId, Mode=TwoWay}" VerticalAlignment="Stretch"
+                          SelectedValue="{Binding Video.Settings.AudioTrackId, Mode=TwoWay}" VerticalAlignment="Stretch"
                           AutomationProperties.Name="Audio track" />
             </StackPanel>
             <StackPanel Spacing="4" VerticalAlignment="Stretch">
                 <TextBlock Text="Subtitle track" />
-                <ListBox MinWidth="180" ItemsSource="{Binding SubtitleTracks}"
+                <ListBox MinWidth="180" ItemsSource="{Binding Video.SubtitleTracks}"
                           DisplayMemberBinding="{ReflectionBinding Label}"
                           SelectedValueBinding="{ReflectionBinding Id}"
-                          SelectedValue="{Binding SubtitleTrackId, Mode=TwoWay}" VerticalAlignment="Stretch"
+                          SelectedValue="{Binding Video.Settings.SubtitleTrackId, Mode=TwoWay}" VerticalAlignment="Stretch"
                           AutomationProperties.Name="Subtitle track" />
+                <Button x:Name="LoadSubtitleButton" Click="LoadSubtitleClicked">Load subtitle file</Button>
+                <TextBlock x:Name="SubtitleError" IsVisible="False" MaxWidth="240" TextWrapping="Wrap" />
             </StackPanel>
         </WrapPanel>
     </DockPanel>

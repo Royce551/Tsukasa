@@ -44,6 +44,13 @@ public partial class MpvVideoPlayer
         AvaloniaProperty.Register<MpvVideoPlayer, int?>(nameof(SubtitleTrackId),
             defaultBindingMode: BindingMode.TwoWay);
 
+    public static readonly StyledProperty<int?> SecondarySubtitleTrackIdProperty =
+        AvaloniaProperty.Register<MpvVideoPlayer, int?>(nameof(SecondarySubtitleTrackId), SubtitlesOff,
+            defaultBindingMode: BindingMode.TwoWay);
+
+    public static readonly StyledProperty<IReadOnlyList<string>> ExternalSubtitleFilesProperty =
+        AvaloniaProperty.Register<MpvVideoPlayer, IReadOnlyList<string>>(nameof(ExternalSubtitleFiles), Array.Empty<string>());
+
     public static readonly DirectProperty<MpvVideoPlayer, double?> DurationProperty =
         AvaloniaProperty.RegisterDirect<MpvVideoPlayer, double?>(nameof(Duration), player => player.Duration);
 
@@ -119,6 +126,19 @@ public partial class MpvVideoPlayer
     {
         get => GetValue(SubtitleTrackIdProperty);
         set => SetValue(SubtitleTrackIdProperty, value);
+    }
+
+    /// <summary>Second subtitle track, displayed at the top. Off by default; null selects automatically.</summary>
+    public int? SecondarySubtitleTrackId
+    {
+        get => GetValue(SecondarySubtitleTrackIdProperty);
+        set => SetValue(SecondarySubtitleTrackIdProperty, value);
+    }
+
+    public IReadOnlyList<string> ExternalSubtitleFiles
+    {
+        get => GetValue(ExternalSubtitleFilesProperty);
+        set => SetValue(ExternalSubtitleFilesProperty, value);
     }
 
     public double? Duration

@@ -1,8 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Akane.Models;
@@ -17,8 +15,6 @@ namespace Akane;
 /// <summary>Shared session state used by both window roles.</summary>
 public sealed partial class PresentationContext : ObservableObject
 {
-    private readonly Dictionary<Video, VideoPageViewModel> _videoPages = new();
-
     public PresentationContext()
     {
         CurrentPage = new QueueSetupPageViewModel(this);
@@ -46,9 +42,7 @@ public sealed partial class PresentationContext : ObservableObject
                 CurrentPage = new QueueSetupPageViewModel(this);
                 break;
             case Video video:
-                var videoPage = GetVideoPage(video);
-                CurrentPage = videoPage;
-                videoPage.IsPaused = false;
+                CurrentPage = new VideoPageViewModel(this, video);
                 break;
             case Transition transition:
                 CurrentPage = new TransitionPageViewModel(this, transition);
@@ -58,32 +52,8 @@ public sealed partial class PresentationContext : ObservableObject
         }
     }
 
-    public VideoPageViewModel GetVideoPage(Video video)
-    {
-        if (!_videoPages.TryGetValue(video, out var page))
-        {
-            // Cache settings and track choices without constructing a video control or renderer.
-            page = new VideoPageViewModel(this)
-            {
-                Video = video,
-                Duration = video.Duration.TotalSeconds,
-                Tracks = video.Tracks,
-                IsPaused = true
-            };
-            _videoPages.Add(video, page);
-        }
-
-        return page;
-    }
-
     private void OnQueueChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        // Reordering preserves each video's settings and track choices.
-        foreach (var video in Queue.OfType<Video>())
-        {
-            GetVideoPage(video);
-        }
-
         if (CurrentContent != null && e.OldItems?.Contains(CurrentContent) == true && !Queue.Contains(CurrentContent))
         {
             CurrentContent = null;
@@ -92,12 +62,6 @@ public sealed partial class PresentationContext : ObservableObject
         if (e.Action == NotifyCollectionChangedAction.Reset)
         {
             CurrentContent = null;
-        }
-
-        var removedVideos = _videoPages.Keys.Where(video => !Queue.Contains(video) && video != CurrentContent).ToArray();
-        foreach (var video in removedVideos)
-        {
-            _videoPages.Remove(video);
         }
     }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using Akane.Services;
 using Avalonia;
 using Avalonia.Controls;
@@ -25,6 +26,7 @@ public partial class MpvVideoPlayer : UserControl
     private bool _updatingPosition;
     private bool _updatingTrackSelection;
     private double? _requestedSeek;
+    private readonly HashSet<string> _loadedSubtitleFiles = new();
 
     public MpvVideoPlayer()
     {
@@ -112,6 +114,16 @@ public partial class MpvVideoPlayer : UserControl
         {
             RunPlaybackAction(context => context.Speed.Set(PlaybackSpeed));
         }
+        else if (change.Property == ExternalSubtitleFilesProperty && HasMedia)
+        {
+            RunPlaybackAction(context =>
+            {
+                LoadExternalSubtitles(context);
+                ApplySubtitleTrack(context);
+                ApplySecondarySubtitleTrack(context);
+                RefreshTracks(context);
+            });
+        }
         else if (HasMedia && !_updatingTrackSelection)
         {
             if (change.Property == VideoTrackIdProperty)
@@ -125,6 +137,10 @@ public partial class MpvVideoPlayer : UserControl
             else if (change.Property == SubtitleTrackIdProperty)
             {
                 RunPlaybackAction(ApplySubtitleTrack);
+            }
+            else if (change.Property == SecondarySubtitleTrackIdProperty)
+            {
+                RunPlaybackAction(ApplySecondarySubtitleTrack);
             }
         }
     }
@@ -153,6 +169,7 @@ public partial class MpvVideoPlayer : UserControl
             context.VideoId.Changed -= OnTracksChanged;
             context.AudioId.Changed -= OnTracksChanged;
             context.SubId.Changed -= OnTracksChanged;
+            context.SubIdSecondary.Changed -= OnTracksChanged;
             _renderer = null;
 
             // Detach first so Avalonia can free MPV's render context with the GL context current.
@@ -219,6 +236,7 @@ public partial class MpvVideoPlayer : UserControl
         context.VideoId.Changed += OnTracksChanged;
         context.AudioId.Changed += OnTracksChanged;
         context.SubId.Changed += OnTracksChanged;
+        context.SubIdSecondary.Changed += OnTracksChanged;
         _renderer = renderer;
         VideoHost.Children.Add(renderer);
         context.Volume.Set(Volume);
@@ -291,6 +309,7 @@ public partial class MpvVideoPlayer : UserControl
         ApplyVideoTrack(context);
         ApplyAudioTrack(context);
         ApplySubtitleTrack(context);
+        ApplySecondarySubtitleTrack(context);
         context.LoadFile(source).Invoke();
         // The ID correlates events across rapid source changes, even when the same file is reopened.
         _currentEntryId = context.GetProperty<long>("playlist/0/id");
@@ -353,7 +372,9 @@ public partial class MpvVideoPlayer : UserControl
             Status = null;
             RunPlaybackAction(ApplyVideoTrack);
             RunPlaybackAction(ApplyAudioTrack);
+            RunPlaybackAction(LoadExternalSubtitles);
             RunPlaybackAction(ApplySubtitleTrack);
+            RunPlaybackAction(ApplySecondarySubtitleTrack);
             RefreshTracks(context);
         });
     }
@@ -422,7 +443,10 @@ public partial class MpvVideoPlayer : UserControl
             Tracks = tracks;
             SetCurrentValue(VideoTrackIdProperty, FindSelectedTrackId(tracks, "Video"));
             SetCurrentValue(AudioTrackIdProperty, FindSelectedTrackId(tracks, "Audio"));
-            SetCurrentValue(SubtitleTrackIdProperty, FindSelectedTrackId(tracks, "Subtitle") ?? SubtitlesOff);
+            // Both subtitle tracks are marked selected in track-list. Read their slots
+            // directly so the secondary track cannot replace the primary selection.
+            SetCurrentValue(SubtitleTrackIdProperty, context.SubId.Get() ?? SubtitlesOff);
+            SetCurrentValue(SecondarySubtitleTrackIdProperty, context.SubIdSecondary.Get() ?? SubtitlesOff);
         }
         finally
         {
@@ -475,8 +499,40 @@ public partial class MpvVideoPlayer : UserControl
         }
     }
 
+    private void ApplySecondarySubtitleTrack(MpvContext context)
+    {
+        if (SecondarySubtitleTrackId == SubtitlesOff)
+        {
+            context.SubIdSecondary.SetNo();
+        }
+        else if (SecondarySubtitleTrackId is int id)
+        {
+            context.SubIdSecondary.Set(id);
+        }
+        else
+        {
+            context.SubIdSecondary.SetAuto();
+        }
+    }
+
+    private void LoadExternalSubtitles(MpvContext context)
+    {
+        foreach (var path in ExternalSubtitleFiles)
+        {
+            if (_loadedSubtitleFiles.Contains(path))
+            {
+                continue;
+            }
+
+            // IDs are assigned in the same order as the silent metadata probe.
+            context.SubAdd(path, LoadOption.Auto, Path.GetFileName(path)).Invoke();
+            _loadedSubtitleFiles.Add(path);
+        }
+    }
+
     private void ResetMediaState()
     {
+        _loadedSubtitleFiles.Clear();
         HasMedia = false;
         CanSeek = false;
         Duration = null;
