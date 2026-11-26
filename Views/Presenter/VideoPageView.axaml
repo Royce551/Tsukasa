@@ -3,7 +3,8 @@
              xmlns:vm="using:Akane.ViewModels"
              x:Class="Akane.Views.Presenter.VideoPageView"
              x:DataType="vm:VideoPageViewModel">
-    <DockPanel Margin="10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+    <DockPanel Margin="10,5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+        <TextBlock DockPanel.Dock="Top" FontWeight="Bold" FontSize="16" Text="Current Video"/>
         <DockPanel x:Name="PlaybackBar" DockPanel.Dock="Bottom">
             <TextBlock DockPanel.Dock="Left" Text="{Binding PositionString}" Margin="0,1,0,0" VerticalAlignment="Center"/>
             <TextBlock DockPanel.Dock="Right" Text="{Binding DurationString}" Margin="0,1,0,0" VerticalAlignment="Center"/>
