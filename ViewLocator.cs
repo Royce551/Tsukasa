@@ -10,7 +10,7 @@ namespace Akane;
 [RequiresUnreferencedCode("Convention-based view lookup uses reflection.")]
 public class ViewLocator : IDataTemplate
 {
-    private readonly Dictionary<Type, Type?> _viewTypes = new();
+    private readonly Dictionary<Type, Type?> viewTypes = new();
 
     // Each window supplies its own namespace while sharing the same page instance.
     public string ViewNamespace { get; set; } = "Akane.Views";
@@ -38,7 +38,7 @@ public class ViewLocator : IDataTemplate
 
     private Type? ResolveView(Type viewModelType)
     {
-        if (_viewTypes.TryGetValue(viewModelType, out var cachedType))
+        if (viewTypes.TryGetValue(viewModelType, out var cachedType))
         {
             return cachedType;
         }
@@ -50,7 +50,7 @@ public class ViewLocator : IDataTemplate
             viewType = null;
         }
 
-        _viewTypes.Add(viewModelType, viewType);
+        viewTypes.Add(viewModelType, viewType);
         return viewType;
     }
 }

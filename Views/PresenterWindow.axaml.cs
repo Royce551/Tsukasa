@@ -12,19 +12,19 @@ namespace Akane.Views;
 
 public partial class PresenterWindow : Window
 {
-    private readonly DispatcherTimer _scheduleTimer;
+    private readonly DispatcherTimer scheduleTimer;
 
     public PresenterWindow()
     {
         InitializeComponent();
-        _scheduleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _scheduleTimer.Tick += UpdateSchedule;
+        scheduleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        scheduleTimer.Tick += UpdateSchedule;
         Opened += (_, _) =>
         {
             UpdateSchedule(this, EventArgs.Empty);
-            _scheduleTimer.Start();
+            scheduleTimer.Start();
         };
-        Closed += (_, _) => _scheduleTimer.Stop();
+        Closed += (_, _) => scheduleTimer.Stop();
     }
 
     private void UpdateSchedule(object? sender, EventArgs e)
@@ -123,4 +123,6 @@ public partial class PresenterWindow : Window
             ImportButton.IsEnabled = true;
         }
     }
+
+    private void Window_Opened(object? sender, EventArgs e) => ArrangeWindowsRequested?.Invoke(null, EventArgs.Empty);
 }

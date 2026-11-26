@@ -6,10 +6,10 @@ namespace Akane.Models;
 
 public abstract class PresentationContent : ObservableObject
 {
-    private TimeSpan _duration;
-    private DateTimeOffset? _expectedStartTime;
-    private DateTimeOffset? _expectedEndTime;
-    private bool _isScheduleEstimated;
+    private TimeSpan duration;
+    private DateTimeOffset? expectedStartTime;
+    private DateTimeOffset? expectedEndTime;
+    private bool isScheduleEstimated;
 
     protected PresentationContent(TimeSpan duration)
     {
@@ -18,15 +18,15 @@ public abstract class PresentationContent : ObservableObject
 
     public TimeSpan Duration
     {
-        get => _duration;
-        protected set => SetProperty(ref _duration, value);
+        get => duration;
+        protected set => SetProperty(ref duration, value);
     }
 
-    public DateTimeOffset? ExpectedStartTime => _expectedStartTime;
+    public DateTimeOffset? ExpectedStartTime => expectedStartTime;
 
-    public DateTimeOffset? ExpectedEndTime => _expectedEndTime;
+    public DateTimeOffset? ExpectedEndTime => expectedEndTime;
 
-    public bool IsScheduleEstimated => _isScheduleEstimated;
+    public bool IsScheduleEstimated => isScheduleEstimated;
 
     public string ScheduleText
     {
@@ -43,9 +43,9 @@ public abstract class PresentationContent : ObservableObject
 
     internal void UpdateSchedule(DateTimeOffset? start, DateTimeOffset? end, bool isEstimated)
     {
-        var changed = SetProperty(ref _expectedStartTime, start, nameof(ExpectedStartTime));
-        changed |= SetProperty(ref _expectedEndTime, end, nameof(ExpectedEndTime));
-        changed |= SetProperty(ref _isScheduleEstimated, isEstimated, nameof(IsScheduleEstimated));
+        var changed = SetProperty(ref expectedStartTime, start, nameof(ExpectedStartTime));
+        changed |= SetProperty(ref expectedEndTime, end, nameof(ExpectedEndTime));
+        changed |= SetProperty(ref isScheduleEstimated, isEstimated, nameof(IsScheduleEstimated));
         if (changed)
         {
             OnPropertyChanged(nameof(ScheduleText));

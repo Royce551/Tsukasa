@@ -16,17 +16,17 @@ namespace Akane.Models;
 /// <summary>A video queue entry, optionally awaiting a media file after import.</summary>
 public sealed partial class Video : PresentationContent
 {
-    private string _title;
-    private IImage? _coverImage;
-    private IImage? _bannerImage;
+    private string title;
+    private IImage? coverImage;
+    private IImage? bannerImage;
 
     internal Video(string? filePath, string title, TimeSpan duration, IImage? coverImage,
         IReadOnlyList<MpvTrack> tracks)
         : base(duration)
     {
         FilePath = filePath;
-        _title = title;
-        _coverImage = coverImage;
+        this.title = title;
+        this.coverImage = coverImage;
         Tracks = tracks;
     }
 
@@ -37,7 +37,7 @@ public sealed partial class Video : PresentationContent
         AniListId = aniListId;
         EpisodeNumber = episodeNumber;
         IsDurationEstimated = true;
-        _bannerImage = bannerImage;
+        this.bannerImage = bannerImage;
     }
 
     [ObservableProperty]
@@ -87,20 +87,20 @@ public sealed partial class Video : PresentationContent
 
     public string Title
     {
-        get => _title;
-        set => SetProperty(ref _title, value);
+        get => title;
+        set => SetProperty(ref title, value);
     }
 
     public IImage? CoverImage
     {
-        get => _coverImage;
-        set => SetProperty(ref _coverImage, value);
+        get => coverImage;
+        set => SetProperty(ref coverImage, value);
     }
 
     public IImage? BannerImage
     {
-        get => _bannerImage;
-        set => SetProperty(ref _bannerImage, value);
+        get => bannerImage;
+        set => SetProperty(ref bannerImage, value);
     }
 
     public async Task AssignFileAsync(string path, CancellationToken cancellationToken = default)

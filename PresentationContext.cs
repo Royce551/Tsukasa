@@ -18,11 +18,11 @@ namespace Akane;
 /// <summary>Shared session state used by both window roles.</summary>
 public sealed partial class PresentationContext : ObservableObject
 {
-    private static readonly HttpClient ImportHttpClient = new();
+    private static readonly HttpClient importHttpClient = new();
 
     static PresentationContext()
     {
-        ImportHttpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"Akane/{Assembly.GetEntryAssembly()!.GetName().Version}");
+        importHttpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"Akane/{Assembly.GetEntryAssembly()!.GetName().Version}");
     }
 
     public PresentationContext()
@@ -170,7 +170,7 @@ public sealed partial class PresentationContext : ObservableObject
     public async Task ImportAniPointAsync(string json, CancellationToken cancellationToken = default)
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
-        var importer = new AniPointImporter(ImportHttpClient);
+        var importer = new AniPointImporter(importHttpClient);
         var content = await importer.ReadAsync(stream, cancellationToken);
         // Replace the queue only after the entire import succeeds. Failed imports
         // leave the current presentation and selection intact.

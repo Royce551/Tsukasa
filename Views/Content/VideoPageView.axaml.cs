@@ -6,7 +6,7 @@ namespace Akane.Views.Content;
 
 public partial class VideoPageView : UserControl
 {
-    private Controls.MpvVideoPlayer? _subscribedPlayer;
+    private Controls.MpvVideoPlayer? subscribedPlayer;
 
     public VideoPageView()
     {
@@ -23,9 +23,9 @@ public partial class VideoPageView : UserControl
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (_subscribedPlayer != null)
+        if (subscribedPlayer != null)
         {
-            _subscribedPlayer.PropertyChanged -= OnPlaybackPropertyChanged;
+            subscribedPlayer.PropertyChanged -= OnPlaybackPropertyChanged;
         }
 
         // A rapid return can already have a new view for this page. The outgoing view
@@ -45,13 +45,13 @@ public partial class VideoPageView : UserControl
     private void InitializeComponentState()
     {
         // HotAvalonia reruns this after replacing the XAML tree, without rerunning the constructor.
-        if (_subscribedPlayer != null)
+        if (subscribedPlayer != null)
         {
-            _subscribedPlayer.PropertyChanged -= OnPlaybackPropertyChanged;
+            subscribedPlayer.PropertyChanged -= OnPlaybackPropertyChanged;
         }
 
-        _subscribedPlayer = Player;
-        _subscribedPlayer.PropertyChanged += OnPlaybackPropertyChanged;
+        subscribedPlayer = Player;
+        subscribedPlayer.PropertyChanged += OnPlaybackPropertyChanged;
         PublishPlaybackState();
     }
 

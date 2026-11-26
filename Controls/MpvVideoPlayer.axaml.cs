@@ -17,45 +17,45 @@ namespace Akane.Controls;
 
 public partial class MpvVideoPlayer : UserControl
 {
-    private readonly DispatcherTimer _updateTimer;
-    private OpenGlView? _renderer;
-    private string? _sourceToLoad;
-    private long? _currentEntryId;
-    private long _startedEntryId;
-    private long _renderStart;
-    private bool _updatingPosition;
-    private bool _updatingTrackSelection;
-    private double? _requestedSeek;
-    private readonly HashSet<string> _loadedSubtitleFiles = new();
+    private readonly DispatcherTimer updateTimer;
+    private OpenGlView? renderer;
+    private string? sourceToLoad;
+    private long? currentEntryId;
+    private long startedEntryId;
+    private long renderStart;
+    private bool updatingPosition;
+    private bool updatingTrackSelection;
+    private double? requestedSeek;
+    private readonly HashSet<string> loadedSubtitleFiles = new();
 
     public MpvVideoPlayer()
     {
         InitializeComponent();
 
-        _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-        _updateTimer.Tick += UpdatePlayback;
+        updateTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+        updateTimer.Tick += UpdatePlayback;
     }
 
     private void InitializeComponentState()
     {
-        if (_renderer == null || VideoHost.Children.Contains(_renderer))
+        if (renderer == null || VideoHost.Children.Contains(renderer))
         {
             return;
         }
 
         // Reloading this control replaces VideoHost. Reattach the renderer and reload
         // the source because MPV stops playback when its OpenGL surface is detached.
-        if (_renderer.Parent is Panel previousHost)
+        if (renderer.Parent is Panel previousHost)
         {
-            previousHost.Children.Remove(_renderer);
+            previousHost.Children.Remove(renderer);
         }
 
-        VideoHost.Children.Add(_renderer);
+        VideoHost.Children.Add(renderer);
         PrepareSource();
     }
 
     /// <summary>The renderer owns this context until detachment.</summary>
-    public MpvContext? MpvContext => _renderer?.MpvContext;
+    public MpvContext? MpvContext => renderer?.MpvContext;
 
     public void Reload() => PrepareSource();
 
@@ -63,7 +63,7 @@ public partial class MpvVideoPlayer : UserControl
     public void Play()
     {
         SetCurrentValue(IsPausedProperty, false);
-        if (!HasMedia && _sourceToLoad == null && _currentEntryId == null)
+        if (!HasMedia && sourceToLoad == null && currentEntryId == null)
         {
             Reload();
         }
@@ -72,9 +72,9 @@ public partial class MpvVideoPlayer : UserControl
     [RelayCommand]
     public void Stop()
     {
-        _sourceToLoad = null;
-        _currentEntryId = null;
-        _updateTimer.Stop();
+        sourceToLoad = null;
+        currentEntryId = null;
+        updateTimer.Stop();
         ResetMediaState();
         Status = string.IsNullOrWhiteSpace(Source) ? null : "Playback stopped";
         RunPlaybackAction(context => context.Stop().Invoke());
@@ -92,10 +92,10 @@ public partial class MpvVideoPlayer : UserControl
         }
         else if (change.Property == PositionProperty)
         {
-            if (!_updatingPosition && CanSeek)
+            if (!updatingPosition && CanSeek)
             {
                 // Coalesce changes so a bound seek slider cannot flood MPV with exact seeks.
-                _requestedSeek = Position;
+                requestedSeek = Position;
             }
         }
         else if (change.Property == IsPausedProperty)
@@ -124,7 +124,7 @@ public partial class MpvVideoPlayer : UserControl
                 RefreshTracks(context);
             });
         }
-        else if (HasMedia && !_updatingTrackSelection)
+        else if (HasMedia && !updatingTrackSelection)
         {
             if (change.Property == VideoTrackIdProperty)
             {
@@ -153,13 +153,13 @@ public partial class MpvVideoPlayer : UserControl
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        _updateTimer.Stop();
-        _sourceToLoad = null;
+        updateTimer.Stop();
+        sourceToLoad = null;
         ResetMediaState();
 
-        if (_renderer is { } renderer)
+        if (renderer is { } videoRenderer)
         {
-            var context = renderer.MpvContext;
+            var context = videoRenderer.MpvContext;
             context.StartFile -= OnStartFile;
             context.FileLoaded -= OnFileLoaded;
             context.EndFile -= OnEndFile;
@@ -170,11 +170,11 @@ public partial class MpvVideoPlayer : UserControl
             context.AudioId.Changed -= OnTracksChanged;
             context.SubId.Changed -= OnTracksChanged;
             context.SubIdSecondary.Changed -= OnTracksChanged;
-            _renderer = null;
+            renderer = null;
 
             // Detach first so Avalonia can free MPV's render context with the GL context current.
-            VideoHost.Children.Remove(renderer);
-            renderer.Dispose();
+            VideoHost.Children.Remove(videoRenderer);
+            videoRenderer.Dispose();
         }
 
         base.OnDetachedFromVisualTree(e);
@@ -188,9 +188,9 @@ public partial class MpvVideoPlayer : UserControl
         }
 
         ResetMediaState();
-        _currentEntryId = null;
-        _sourceToLoad = Source;
-        if (string.IsNullOrWhiteSpace(_sourceToLoad))
+        currentEntryId = null;
+        sourceToLoad = Source;
+        if (string.IsNullOrWhiteSpace(sourceToLoad))
         {
             Stop();
             return;
@@ -199,34 +199,34 @@ public partial class MpvVideoPlayer : UserControl
         try
         {
             EnsureRenderer();
-            _renderStart = Stopwatch.GetTimestamp();
+            renderStart = Stopwatch.GetTimestamp();
             Status = "Loading media.";
-            _updateTimer.Start();
+            updateTimer.Start();
         }
         catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException
                                       or BadImageFormatException or MpvException)
         {
-            _sourceToLoad = null;
-            _updateTimer.Stop();
+            sourceToLoad = null;
+            updateTimer.Stop();
             Status = $"Could not start MPV. {error.Message}";
         }
     }
 
     private void EnsureRenderer()
     {
-        if (_renderer != null)
+        if (renderer != null)
         {
             return;
         }
 
         // Check the native loader before constructing OpenGlView, which creates an MPV core eagerly.
         MpvApi.ClientApiVersion();
-        var renderer = new OpenGlView
+        var videoRenderer = new OpenGlView
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch
         };
-        var context = renderer.MpvContext;
+        var context = videoRenderer.MpvContext;
         context.StartFile += OnStartFile;
         context.FileLoaded += OnFileLoaded;
         context.EndFile += OnEndFile;
@@ -237,8 +237,8 @@ public partial class MpvVideoPlayer : UserControl
         context.AudioId.Changed += OnTracksChanged;
         context.SubId.Changed += OnTracksChanged;
         context.SubIdSecondary.Changed += OnTracksChanged;
-        _renderer = renderer;
-        VideoHost.Children.Add(renderer);
+        renderer = videoRenderer;
+        VideoHost.Children.Add(videoRenderer);
         context.Volume.Set(Volume);
         context.Mute.Set(IsMuted);
         context.Speed.Set(PlaybackSpeed);
@@ -248,13 +248,13 @@ public partial class MpvVideoPlayer : UserControl
     {
         if (MpvContext is not { } context)
         {
-            _updateTimer.Stop();
+            updateTimer.Stop();
             return;
         }
 
         try
         {
-            if (_sourceToLoad is { } source)
+            if (sourceToLoad is { } source)
             {
                 LoadWhenRendererIsReady(context, source);
                 return;
@@ -265,9 +265,9 @@ public partial class MpvVideoPlayer : UserControl
                 return;
             }
 
-            if (_requestedSeek is { } seekPosition)
+            if (requestedSeek is { } seekPosition)
             {
-                _requestedSeek = null;
+                requestedSeek = null;
                 context.Seek(seekPosition, SeekOption.Absolute | SeekOption.Exact).Invoke();
                 return;
             }
@@ -283,7 +283,7 @@ public partial class MpvVideoPlayer : UserControl
             Status = error.Message;
             if (!HasMedia)
             {
-                _updateTimer.Stop();
+                updateTimer.Stop();
             }
         }
     }
@@ -293,17 +293,17 @@ public partial class MpvVideoPlayer : UserControl
         // Loading before libmpv has its OpenGL render context can fail to initialize video.
         if (!context.IsCustomRendering())
         {
-            if (IsEffectivelyVisible && Stopwatch.GetElapsedTime(_renderStart) > TimeSpan.FromSeconds(5))
+            if (IsEffectivelyVisible && Stopwatch.GetElapsedTime(renderStart) > TimeSpan.FromSeconds(5))
             {
-                _sourceToLoad = null;
-                _updateTimer.Stop();
+                sourceToLoad = null;
+                updateTimer.Stop();
                 Status = "MPV could not initialize OpenGL video on this device.";
             }
 
             return;
         }
 
-        _sourceToLoad = null;
+        sourceToLoad = null;
         context.Pause.Set(IsPaused);
         // Apply saved selections before loading so playback starts with the intended tracks.
         ApplyVideoTrack(context);
@@ -312,7 +312,7 @@ public partial class MpvVideoPlayer : UserControl
         ApplySecondarySubtitleTrack(context);
         context.LoadFile(source).Invoke();
         // The ID correlates events across rapid source changes, even when the same file is reopened.
-        _currentEntryId = context.GetProperty<long>("playlist/0/id");
+        currentEntryId = context.GetProperty<long>("playlist/0/id");
     }
 
     private void UpdatePosition(MpvContext context)
@@ -328,14 +328,14 @@ public partial class MpvVideoPlayer : UserControl
     private void PublishPosition(double position)
     {
         // Keep TwoWay bindings in place and avoid scheduling a seek for playback updates.
-        _updatingPosition = true;
+        updatingPosition = true;
         try
         {
             SetCurrentValue(PositionProperty, position);
         }
         finally
         {
-            _updatingPosition = false;
+            updatingPosition = false;
         }
     }
 
@@ -353,17 +353,17 @@ public partial class MpvVideoPlayer : UserControl
 
     private void OnStartFile(object? sender, MpvStartFileEventArgs e)
     {
-        _startedEntryId = e.PlayListEntryId;
+        startedEntryId = e.PlayListEntryId;
     }
 
     private void OnFileLoaded(object? sender, EventArgs e)
     {
         // FileLoaded has no entry ID. Capture the ID from the preceding MPV event
         // before posting to the UI, where a newer Source may already be active.
-        var entryId = _startedEntryId;
+        var entryId = startedEntryId;
         Dispatcher.UIThread.Post(() =>
         {
-            if (sender is not MpvContext context || context != MpvContext || _currentEntryId != entryId)
+            if (sender is not MpvContext context || context != MpvContext || currentEntryId != entryId)
             {
                 return;
             }
@@ -388,13 +388,13 @@ public partial class MpvVideoPlayer : UserControl
 
         Dispatcher.UIThread.Post(() =>
         {
-            if (sender is not MpvContext context || context != MpvContext || _currentEntryId != e.PlayListEntryId)
+            if (sender is not MpvContext context || context != MpvContext || currentEntryId != e.PlayListEntryId)
             {
                 return;
             }
 
-            _updateTimer.Stop();
-            _currentEntryId = null;
+            updateTimer.Stop();
+            currentEntryId = null;
             ResetMediaState();
             if (e.Reason == MpvEndFileReason.Error)
             {
@@ -437,7 +437,7 @@ public partial class MpvVideoPlayer : UserControl
 
         // Publish MPV's actual selections, including automatic choices made at load.
         // Binding feedback during this update must not issue new MPV track commands.
-        _updatingTrackSelection = true;
+        updatingTrackSelection = true;
         try
         {
             Tracks = tracks;
@@ -450,7 +450,7 @@ public partial class MpvVideoPlayer : UserControl
         }
         finally
         {
-            _updatingTrackSelection = false;
+            updatingTrackSelection = false;
         }
     }
 
@@ -519,24 +519,24 @@ public partial class MpvVideoPlayer : UserControl
     {
         foreach (var path in ExternalSubtitleFiles)
         {
-            if (_loadedSubtitleFiles.Contains(path))
+            if (loadedSubtitleFiles.Contains(path))
             {
                 continue;
             }
 
             // IDs are assigned in the same order as the silent metadata probe.
             context.SubAdd(path, LoadOption.Auto, Path.GetFileName(path)).Invoke();
-            _loadedSubtitleFiles.Add(path);
+            loadedSubtitleFiles.Add(path);
         }
     }
 
     private void ResetMediaState()
     {
-        _loadedSubtitleFiles.Clear();
+        loadedSubtitleFiles.Clear();
         HasMedia = false;
         CanSeek = false;
         Duration = null;
-        _requestedSeek = null;
+        requestedSeek = null;
         PublishPosition(0);
         Tracks = Array.Empty<MpvTrack>();
     }

@@ -13,9 +13,9 @@ namespace Akane.Services;
 
 internal sealed class AniListClient(HttpClient httpClient)
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions jsonOptions = new(JsonSerializerDefaults.Web);
 
-    private const string MediaQuery = """
+    private const string mediaQuery = """
         query ($ids: [Int]) {
           Page(page: 1, perPage: 50) {
             media(id_in: $ids, type: ANIME) {
@@ -37,9 +37,9 @@ internal sealed class AniListClient(HttpClient httpClient)
         foreach (var batch in ids.Distinct().Chunk(50))
         {
             using var response = await httpClient.PostAsJsonAsync("https://graphql.anilist.co",
-                new { query = MediaQuery, variables = new { ids = batch } }, cancellationToken);
+                new { query = mediaQuery, variables = new { ids = batch } }, cancellationToken);
             response.EnsureSuccessStatusCode();
-            var result = await response.Content.ReadFromJsonAsync<QueryResponse>(JsonOptions, cancellationToken);
+            var result = await response.Content.ReadFromJsonAsync<QueryResponse>(jsonOptions, cancellationToken);
             if (result?.Errors is { Length: > 0 } errors)
             {
                 throw new InvalidDataException($"AniList lookup failed: {string.Join("; ", errors.Select(error => error.Message))}");

@@ -4,7 +4,7 @@
         xmlns:models="using:Akane.Models"
         x:Class="Akane.Views.PresenterWindow"
         x:DataType="local:PresentationContext"
-        Title="Akane" Width="900" Height="600"
+        Title="Akane" Width="900" Height="600" Opened="Window_Opened"
         Background="{DynamicResource BackgroundColor}">
     <Window.DataTemplates>
         <local:ViewLocator ViewNamespace="Akane.Views.Presenter" />

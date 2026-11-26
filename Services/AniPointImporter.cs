@@ -13,12 +13,12 @@ namespace Akane.Services;
 
 internal sealed class AniPointImporter(HttpClient httpClient)
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions jsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<IReadOnlyList<PresentationContent>> ReadAsync(Stream stream,
         CancellationToken cancellationToken = default)
     {
-        var document = await JsonSerializer.DeserializeAsync<ImportDocument>(stream, JsonOptions, cancellationToken);
+        var document = await JsonSerializer.DeserializeAsync<ImportDocument>(stream, jsonOptions, cancellationToken);
         if (document?.ExportShows == null)
         {
             throw new InvalidDataException("The AniPoint file must contain an exportShows array.");
