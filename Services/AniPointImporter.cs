@@ -15,7 +15,7 @@ internal sealed class AniPointImporter(HttpClient httpClient)
 {
     private static readonly JsonSerializerOptions jsonOptions = new(JsonSerializerDefaults.Web);
 
-    public async Task<IReadOnlyList<PresentationContent>> ReadAsync(Stream stream,
+    public async Task<AniPointImport> ReadAsync(Stream stream,
         CancellationToken cancellationToken = default)
     {
         var document = await JsonSerializer.DeserializeAsync<ImportDocument>(stream, jsonOptions, cancellationToken);
@@ -65,7 +65,7 @@ internal sealed class AniPointImporter(HttpClient httpClient)
                 }
             }
 
-            return queue;
+            return new AniPointImport(document.Title, document.Number, queue);
         }
         catch
         {
@@ -122,7 +122,7 @@ internal sealed class AniPointImporter(HttpClient httpClient)
         return int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out episode) && episode > 0;
     }
 
-    private sealed record ImportDocument(ExportShow?[]? ExportShows);
+    private sealed record ImportDocument(string? Title, int? Number, ExportShow?[]? ExportShows);
     private sealed record ExportShow(int Id, JsonElement Episode);
 
     private sealed class ShowArtwork
@@ -131,3 +131,5 @@ internal sealed class AniPointImporter(HttpClient httpClient)
         public Avalonia.Media.Imaging.Bitmap? Banner { get; set; }
     }
 }
+
+internal sealed record AniPointImport(string? Title, int? Number, IReadOnlyList<PresentationContent> Content);

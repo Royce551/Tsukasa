@@ -37,6 +37,16 @@ public sealed partial class PresentationContext : ObservableObject
     public PresentationQueue Queue { get; } = new();
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPresentationInfo))]
+    public partial string? Title { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPresentationInfo))]
+    public partial int? Number { get; private set; }
+
+    public bool HasPresentationInfo => !string.IsNullOrWhiteSpace(Title) && Number.HasValue;
+
+    [ObservableProperty]
     public partial bool IsDeleteMode { get; set; }
 
     [ObservableProperty]
@@ -215,14 +225,16 @@ public sealed partial class PresentationContext : ObservableObject
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
         var importer = new AniPointImporter(importHttpClient);
-        var content = await importer.ReadAsync(stream, cancellationToken);
+        var imported = await importer.ReadAsync(stream, cancellationToken);
         // Replace the queue only after the entire import succeeds. Failed imports
         // leave the current presentation and selection intact.
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
+            Title = imported.Title;
+            Number = imported.Number;
             Queue.Clear();
-            foreach (var item in content)
+            foreach (var item in imported.Content)
             {
                 Queue.Add(item);
             }

@@ -109,10 +109,13 @@ public partial class VideoPageViewModel : ViewModelBase
     [RelayCommand]
     private void PreviousVideo()
     {
-        var index = Presentation.Queue.IndexOf(Video);
-        if (index > 0)
+        for (var index = Presentation.Queue.IndexOf(Video) - 1; index >= 0; index--)
         {
-            Presentation.ShowContent(Presentation.Queue[index - 1]);
+            if (Presentation.Queue[index] is Akane.Models.Video or QueueSetup)
+            {
+                Presentation.ShowContent(Presentation.Queue[index]);
+                return;
+            }
         }
     }
 

@@ -7,6 +7,11 @@
              x:DataType="vm:QueueSetupPageViewModel">
     <Grid>
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="5">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,10" IsVisible="{Binding Presentation.HasPresentationInfo}" HorizontalAlignment="Center">
+				<TextBlock Text="{Binding Presentation.Title}" FontWeight="Bold"/>
+                <TextBlock Text=" - Meeting " FontWeight="Bold"/>
+                <TextBlock Text="{Binding Presentation.Number}" FontWeight="Bold"/>
+            </StackPanel>
             <TextBlock Text="To get started, import the AniPoint ballot (top right) and drag and drop the corresponding video files to each entry. Once voting is finished, you can switch to Delete Mode to remove shows that won't be shown."/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
                 <TextBlock Text="Presentation finishes at " HorizontalAlignment="Center"/>
