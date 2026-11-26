@@ -69,6 +69,11 @@ public sealed partial class PresentationContext : ObservableObject
             previousVideoPage.IsPaused = true;
         }
 
+        if (CurrentPage is TransitionPageViewModel previousTransitionPage)
+        {
+            previousTransitionPage.Stop();
+        }
+
         switch (value)
         {
             case QueueSetup:
@@ -78,7 +83,9 @@ public sealed partial class PresentationContext : ObservableObject
                 CurrentPage = new VideoPageViewModel(this, video);
                 break;
             case Transition transition:
-                CurrentPage = new TransitionPageViewModel(this, transition);
+                var transitionPage = new TransitionPageViewModel(this, transition);
+                CurrentPage = transitionPage;
+                transitionPage.Start();
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(value), value, "Unsupported presentation content.");

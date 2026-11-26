@@ -11,7 +11,7 @@
     <TransitioningContentControl Content="{Binding CurrentPage}" Background="Black"
                                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
         <TransitioningContentControl.PageTransition>
-            <CrossFade Duration="0:0:0.25" />
+            <CrossFade Duration="0:0:0.75" />
         </TransitioningContentControl.PageTransition>
     </TransitioningContentControl>
 </Window>
