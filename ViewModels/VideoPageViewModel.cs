@@ -1,6 +1,7 @@
 using System;
 using System.Windows.Input;
 using Akane.Models;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -13,6 +14,8 @@ public partial class VideoPageViewModel : ViewModelBase
         Presentation = presentation;
         Video = video;
         Duration = video.Duration.TotalSeconds;
+
+        video.PlaybackFinished += (_, _) => Dispatcher.UIThread.Post(() => NextVideoCommand.Execute(null));
     }
 
     // Presenter views can reach queue navigation and page changes through this property.

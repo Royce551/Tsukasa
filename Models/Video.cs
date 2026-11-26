@@ -85,6 +85,14 @@ public sealed partial class Video : PresentationContent
 
     public VideoSettings Settings { get; } = new();
 
+    /// <summary>Raised on the UI thread when playback finishes naturally, excluding stops and errors.</summary>
+    public event EventHandler? PlaybackFinished;
+
+    internal void NotifyPlaybackFinished()
+    {
+        PlaybackFinished?.Invoke(this, EventArgs.Empty);
+    }
+
     public string Title
     {
         get => title;

@@ -1,10 +1,10 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:Akane"
         xmlns:models="using:Akane.Models"
         x:Class="Akane.Views.PresenterWindow"
         x:DataType="local:PresentationContext"
-        Title="Akane" Width="900" Height="600" Opened="Window_Opened"
+        Title="Akane" Width="1300" Height="600" Opened="Window_Opened"
         Background="{DynamicResource BackgroundColor}">
     <Window.DataTemplates>
         <local:ViewLocator ViewNamespace="Akane.Views.Presenter" />
@@ -13,25 +13,26 @@
         </DataTemplate>
     </Window.DataTemplates>
     <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-        <Panel Background="{DynamicResource SecondaryColor}" Grid.ColumnSpan="2">
-            <StackPanel Margin="10,5" Spacing="8">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button x:Name="ImportButton" Click="ImportAniPointClicked">Import AniPoint ballot...</Button>
-                    <Button Click="ContentFullscreenClicked">Toggle content window fullscreen</Button>
-                    <Button Click="ArrangeWindowsClicked">Arrange windows</Button>
-                    <Button>Reset</Button>
-                </StackPanel>
-                <TextBlock x:Name="BrowseError" IsVisible="False" TextWrapping="Wrap" />
-            </StackPanel>
+        <Panel Background="{DynamicResource SecondaryColor}" HorizontalAlignment="Stretch">
+            <DockPanel Margin="10,5" LastChildFill="False" HorizontalAlignment="Stretch">
+                <Button DockPanel.Dock="Left" Click="ContentFullscreenClicked">Toggle content window fullscreen</Button>
+                <Button DockPanel.Dock="Left" Margin="10,0,0,0" Click="ArrangeWindowsClicked">Arrange windows</Button>
+                <Button DockPanel.Dock="Right" x:Name="ImportButton" Click="ImportAniPointClicked">Import AniPoint ballot...</Button>
+                <Button DockPanel.Dock="Right" Margin="0,0,10,0">Reset</Button>
+                <TextBlock DockPanel.Dock="Right" Margin="0,0,10,0" x:Name="BrowseError" IsVisible="False" TextWrapping="Wrap" />
+            </DockPanel>
         </Panel>
 
         <DockPanel Background="{DynamicResource SecondaryColor}" Grid.Row="0" Grid.RowSpan="3" Grid.Column="1" Width="350">
             <DockPanel Margin="10,0">
-				<TextBlock DockPanel.Dock="Top" Text="Queue" FontWeight="Bold" FontSize="18" Margin="0,5,0,0"/>
+                <DockPanel DockPanel.Dock="Top" LastChildFill="False">
+                    <TextBlock DockPanel.Dock="Left" Text="Queue" FontWeight="Bold" FontSize="18" Margin="0,5,0,0" VerticalAlignment="Center"/>
+                    <CheckBox DockPanel.Dock="Right" Content="Delete mode" FontSize="14" VerticalAlignment="Center"/>
+                </DockPanel>
                 <ListBox ItemsSource="{Binding Queue}" SelectedItem="{Binding CurrentContent, Mode=TwoWay}" BorderBrush="Transparent">
                     <ListBox.DataTemplates>
                         <DataTemplate DataType="{x:Type models:QueueSetup}">
-                            <TextBlock Text="Queue setup page" Margin="0,0,0,10"/>
+                            <TextBlock Text="★ Presentation Start" Margin="0,0,0,10"/>
                         </DataTemplate>
                         <DataTemplate DataType="{x:Type models:Video}">
                             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" HorizontalAlignment="Stretch" Background="{DynamicResource SecondaryColor}"
@@ -41,7 +42,7 @@
                                 <TextBlock Grid.Column="1" Grid.Row="1" Margin="10,0,5,0" Text="{Binding EpisodeNumber, StringFormat='Episode {0}', TargetNullValue=''}" FontSize="11" Foreground="{DynamicResource SecondaryTextColor}"/>
                                 <TextBlock Grid.Column="1" Grid.Row="2" Margin="10,0,5,0" Text="{Binding DurationText}"/>
                                 <TextBlock Grid.Column="1" Grid.Row="3" Margin="10,0,5,0" Text="{Binding ScheduleText}" TextWrapping="Wrap"/>
-                                <Image Grid.Column="0" Grid.Row="0" Margin="5,5,0,0" Grid.RowSpan="4" Source="{Binding CoverImage}" Height="100" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                                <Image Grid.Column="0" Grid.Row="0" Margin="5,5,0,0" Grid.RowSpan="4" Source="{Binding CoverImage}" Height="75" RenderOptions.BitmapInterpolationMode="HighQuality"/>
 
                                 <TextBlock Grid.ColumnSpan="2" Grid.Row="4" Margin="5,5,0,0" Text="No video file"
                                            FontWeight="Bold" IsVisible="{Binding !HasVideoFile}"/>

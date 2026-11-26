@@ -1,3 +1,4 @@
+using System;
 using Akane.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
@@ -26,6 +27,7 @@ public partial class VideoPageView : UserControl
         if (subscribedPlayer != null)
         {
             subscribedPlayer.PropertyChanged -= OnPlaybackPropertyChanged;
+            subscribedPlayer.PlaybackFinished -= OnPlaybackFinished;
         }
 
         // A rapid return can already have a new view for this page. The outgoing view
@@ -48,11 +50,21 @@ public partial class VideoPageView : UserControl
         if (subscribedPlayer != null)
         {
             subscribedPlayer.PropertyChanged -= OnPlaybackPropertyChanged;
+            subscribedPlayer.PlaybackFinished -= OnPlaybackFinished;
         }
 
         subscribedPlayer = Player;
         subscribedPlayer.PropertyChanged += OnPlaybackPropertyChanged;
+        subscribedPlayer.PlaybackFinished += OnPlaybackFinished;
         PublishPlaybackState();
+    }
+
+    private void OnPlaybackFinished(object? sender, EventArgs e)
+    {
+        if (DataContext is VideoPageViewModel page)
+        {
+            page.Video.NotifyPlaybackFinished();
+        }
     }
 
     private void OnPlaybackPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)

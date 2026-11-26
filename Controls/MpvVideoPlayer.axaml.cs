@@ -57,6 +57,9 @@ public partial class MpvVideoPlayer : UserControl
     /// <summary>The renderer owns this context until detachment.</summary>
     public MpvContext? MpvContext => renderer?.MpvContext;
 
+    /// <summary>Raised on the UI thread when the current media reaches its natural end.</summary>
+    public event EventHandler? PlaybackFinished;
+
     public void Reload() => PrepareSource();
 
     [RelayCommand]
@@ -403,6 +406,7 @@ public partial class MpvVideoPlayer : UserControl
             else
             {
                 Status = "Playback ended";
+                PlaybackFinished?.Invoke(this, EventArgs.Empty);
             }
         });
     }
