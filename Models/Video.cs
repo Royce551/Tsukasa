@@ -10,13 +10,14 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Akane.Models;
 
-/// <summary>A queue entry whose duration is read from the media file before insertion.</summary>
+/// <summary>A video queue entry, optionally awaiting a media file after import.</summary>
 public sealed partial class Video : PresentationContent
 {
     private string _title;
     private IImage? _coverImage;
+    private IImage? _bannerImage;
 
-    internal Video(string filePath, string title, TimeSpan duration, IImage? coverImage,
+    internal Video(string? filePath, string title, TimeSpan duration, IImage? coverImage,
         IReadOnlyList<MpvTrack> tracks)
         : base(duration)
     {
@@ -26,7 +27,24 @@ public sealed partial class Video : PresentationContent
         Tracks = tracks;
     }
 
-    public string FilePath { get; }
+    internal Video(int aniListId, int episodeNumber, string title, TimeSpan estimatedDuration,
+        IImage? coverImage, IImage? bannerImage)
+        : this(null, title, estimatedDuration, coverImage, Array.Empty<MpvTrack>())
+    {
+        AniListId = aniListId;
+        EpisodeNumber = episodeNumber;
+        IsDurationEstimated = true;
+        _bannerImage = bannerImage;
+    }
+
+    public string? FilePath { get; }
+
+    public int? AniListId { get; }
+
+    public int? EpisodeNumber { get; }
+
+    /// <summary>True for imported durations, including zero when AniList has no estimate.</summary>
+    public bool IsDurationEstimated { get; }
 
     public VideoSettings Settings { get; } = new();
 
@@ -42,9 +60,20 @@ public sealed partial class Video : PresentationContent
         set => SetProperty(ref _coverImage, value);
     }
 
+    public IImage? BannerImage
+    {
+        get => _bannerImage;
+        set => SetProperty(ref _bannerImage, value);
+    }
+
     [RelayCommand]
     public async Task AddSubtitleFileAsync(string path)
     {
+        if (FilePath == null)
+        {
+            throw new InvalidOperationException("Assign a video file before adding subtitles.");
+        }
+
         if (Settings.ExternalSubtitleFiles.Contains(path))
         {
             return;

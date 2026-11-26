@@ -1,6 +1,10 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.IO;
+using System.Net.Http;
+using System.Reflection;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Akane.Models;
@@ -15,6 +19,13 @@ namespace Akane;
 /// <summary>Shared session state used by both window roles.</summary>
 public sealed partial class PresentationContext : ObservableObject
 {
+    private static readonly HttpClient ImportHttpClient = new();
+
+    static PresentationContext()
+    {
+        ImportHttpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"Akane/{Assembly.GetEntryAssembly()!.GetName().Version}");
+    }
+
     public PresentationContext()
     {
         CurrentPage = new QueueSetupPageViewModel(this);
@@ -71,6 +82,24 @@ public sealed partial class PresentationContext : ObservableObject
         var video = await VideoMetadata.ReadAsync(filePath, title, coverImage, cancellationToken);
         await Dispatcher.UIThread.InvokeAsync(() => Queue.Add(video));
         return video;
+    }
+
+    public async Task ImportAniPointAsync(string json, CancellationToken cancellationToken = default)
+    {
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+        var importer = new AniPointImporter(ImportHttpClient);
+        var content = await importer.ReadAsync(stream, cancellationToken);
+        // Replace the queue only after the entire import succeeds. Failed imports
+        // leave the current presentation and selection intact.
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Queue.Clear();
+            foreach (var item in content)
+            {
+                Queue.Add(item);
+            }
+        });
     }
 
     public void ShowVideo(Video video)

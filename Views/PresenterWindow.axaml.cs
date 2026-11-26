@@ -1,7 +1,7 @@
 using System;
+using Akane.Views.Dialogs;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
 
 namespace Akane.Views;
 
@@ -26,40 +26,35 @@ public partial class PresenterWindow : Window
         ContentFullscreenRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    private async void BrowseVideoClicked(object? sender, RoutedEventArgs e)
+    private async void ImportAniPointClicked(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not PresentationContext presentation)
         {
             return;
         }
 
-        BrowseButton.IsEnabled = false;
+        ImportButton.IsEnabled = false;
         BrowseError.IsVisible = false;
         try
         {
-            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Open video",
-                AllowMultiple = false
-            });
-
-            if (files.Count == 0 || files[0].TryGetLocalPath() is not { } path)
+            var dialog = new TextInputDialog("Paste the AniPoint JSON:");
+            var json = await dialog.ShowDialog<string?>(this);
+            if (string.IsNullOrWhiteSpace(json))
             {
                 return;
             }
 
-            var video = await presentation.AddVideoAsync(path);
-            presentation.ShowVideo(video);
+            await presentation.ImportAniPointAsync(json);
         }
         catch (Exception error)
         {
-            // Picker and metadata failures must be surfaced at this async UI boundary.
-            BrowseError.Text = $"Could not open video. {error.Message}";
+            // Dialog and import failures must be surfaced at this async UI boundary.
+            BrowseError.Text = $"Could not import AniPoint file. {error.Message}";
             BrowseError.IsVisible = true;
         }
         finally
         {
-            BrowseButton.IsEnabled = true;
+            ImportButton.IsEnabled = true;
         }
     }
 }
