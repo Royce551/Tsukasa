@@ -72,14 +72,6 @@
         </DockPanel>
         <WrapPanel ItemSpacing="12" LineSpacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
             <StackPanel Spacing="4" VerticalAlignment="Stretch">
-                <TextBlock Text="Video track" />
-                <ListBox MinWidth="180" ItemsSource="{Binding Video.VideoTracks}"
-                          DisplayMemberBinding="{ReflectionBinding Label}"
-                          SelectedValueBinding="{ReflectionBinding Id}"
-                          SelectedValue="{Binding Video.Settings.VideoTrackId, Mode=TwoWay}" VerticalAlignment="Stretch"
-                          AutomationProperties.Name="Video track" />
-            </StackPanel>
-            <StackPanel Spacing="4" VerticalAlignment="Stretch">
                 <TextBlock Text="Audio track" />
                 <ListBox MinWidth="180" ItemsSource="{Binding Video.AudioTracks}"
                           DisplayMemberBinding="{ReflectionBinding Label}"
@@ -93,10 +85,18 @@
                           DisplayMemberBinding="{ReflectionBinding Label}"
                           SelectedValueBinding="{ReflectionBinding Id}"
                           SelectedValue="{Binding Video.Settings.SubtitleTrackId, Mode=TwoWay}" VerticalAlignment="Stretch"
-                          AutomationProperties.Name="Subtitle track" />
+                          AutomationProperties.Name="Primary subtitle track" />
                 <Button x:Name="LoadSubtitleButton" Click="LoadSubtitleClicked">Load subtitle file</Button>
                 <TextBlock x:Name="SubtitleError" IsVisible="False" MaxWidth="240" TextWrapping="Wrap" />
             </StackPanel>
+<!--            <StackPanel Spacing="4" VerticalAlignment="Stretch">
+                <TextBlock Text="Secondary subtitle track" />
+                <ListBox MinWidth="180" ItemsSource="{Binding Video.SubtitleTracks}"
+                          DisplayMemberBinding="{ReflectionBinding Label}"
+                          SelectedValueBinding="{ReflectionBinding Id}"
+                          SelectedValue="{Binding Video.Settings.SecondarySubtitleTrackId, Mode=TwoWay}" VerticalAlignment="Stretch"
+                          AutomationProperties.Name="Secondary subtitle track" />
+            </StackPanel>-->
         </WrapPanel>
     </DockPanel>
 </UserControl>
