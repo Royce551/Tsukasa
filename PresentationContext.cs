@@ -19,6 +19,8 @@ namespace Akane;
 public sealed partial class PresentationContext : ObservableObject
 {
     private static readonly HttpClient importHttpClient = new();
+    private bool isReorderingQueue;
+    private PresentationContent? contentBeforeReorder;
 
     static PresentationContext()
     {
@@ -51,6 +53,11 @@ public sealed partial class PresentationContext : ObservableObject
 
     partial void OnCurrentContentChanged(PresentationContent? value)
     {
+        if (isReorderingQueue)
+        {
+            return;
+        }
+
         if (value == null)
         {
             CurrentContent = Queue.Setup;
@@ -80,8 +87,35 @@ public sealed partial class PresentationContext : ObservableObject
         UpdateSchedule();
     }
 
+    internal void BeginQueueReorder()
+    {
+        contentBeforeReorder = CurrentContent;
+        isReorderingQueue = true;
+        Queue.BeginReorder();
+    }
+
+    internal void CompleteQueueReorder()
+    {
+        try
+        {
+            Queue.CompleteReorder();
+        }
+        finally
+        {
+            CurrentContent = contentBeforeReorder;
+            contentBeforeReorder = null;
+            isReorderingQueue = false;
+            UpdateSchedule();
+        }
+    }
+
     private void OnQueueChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        if (isReorderingQueue)
+        {
+            return;
+        }
+
         if (CurrentContent != null && e.OldItems?.Contains(CurrentContent) == true && !Queue.Contains(CurrentContent))
         {
             CurrentContent = Queue.Setup;

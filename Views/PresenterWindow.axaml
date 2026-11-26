@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:Akane"
         xmlns:models="using:Akane.Models"
+        xmlns:behaviors="using:Akane.Behaviors"
         x:Class="Akane.Views.PresenterWindow"
         x:DataType="local:PresentationContext"
         Title="Akane" Width="1300" Height="600" Opened="Window_Opened"
@@ -33,6 +34,23 @@
                 <ListBox x:Name="QueueListBox" ItemsSource="{Binding Queue}" SelectedItem="{Binding CurrentContent, Mode=TwoWay}"
                          BorderBrush="Transparent" ContainerPrepared="QueueContainerPrepared"
                          AttachedToVisualTree="QueueListBoxAttached">
+                    <Interaction.Behaviors>
+                        <behaviors:QueueReorderBehavior />
+                    </Interaction.Behaviors>
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem">
+                            <Setter Property="(Interaction.Behaviors)">
+                                <BehaviorCollectionTemplate>
+                                    <BehaviorCollection>
+                                        <ItemDragBehavior Orientation="Vertical" />
+                                    </BehaviorCollection>
+                                </BehaviorCollectionTemplate>
+                            </Setter>
+                        </Style>
+                        <Style Selector="ListBoxItem:dragging">
+                            <Setter Property="Opacity" Value="0.5" />
+                        </Style>
+                    </ListBox.Styles>
                     <ListBox.DataTemplates>
                         <DataTemplate DataType="{x:Type models:QueueSetup}">
                             <TextBlock Text="★ Presentation Start" Margin="0,0,0,10"/>

@@ -53,9 +53,25 @@ public partial class PresenterWindow : Window
 
     private void QueueContainerPrepared(object? sender, ContainerPreparedEventArgs e)
     {
-        var canInteract = e.Container.DataContext is not Transition;
-        e.Container.IsEnabled = canInteract;
-        e.Container.Focusable = canInteract;
+        // Remove/insert reordering can recycle a container for a different item.
+        e.Container.DataContextChanged -= QueueContainerDataContextChanged;
+        e.Container.DataContextChanged += QueueContainerDataContextChanged;
+        UpdateQueueContainer(e.Container);
+    }
+
+    private void QueueContainerDataContextChanged(object? sender, EventArgs e)
+    {
+        if (sender is Control container)
+        {
+            UpdateQueueContainer(container);
+        }
+    }
+
+    private static void UpdateQueueContainer(Control container)
+    {
+        var canInteract = container.DataContext is not Transition;
+        container.IsEnabled = canInteract;
+        container.Focusable = canInteract;
     }
 
     private void QueueEntryPointerPressed(object? sender, PointerPressedEventArgs e)
