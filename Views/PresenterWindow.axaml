@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="using:Akane"
+        xmlns:models="using:Akane.Models"
         x:Class="Akane.Views.PresenterWindow"
         x:DataType="local:PresentationContext"
         Title="Akane" Width="900" Height="600"
@@ -25,7 +26,44 @@
             <DockPanel Margin="10,0">
 				<TextBlock DockPanel.Dock="Top" Text="Queue" FontWeight="Bold" FontSize="18" Margin="0,5,0,0"/>
                 <ListBox ItemsSource="{Binding Queue}" SelectedItem="{Binding CurrentContent, Mode=TwoWay}" BorderBrush="Transparent">
-					
+                    <ListBox.DataTemplates>
+                        <DataTemplate DataType="{x:Type models:QueueSetup}">
+                            <TextBlock Text="Queue setup" Margin="0,0,0,10"/>
+                        </DataTemplate>
+                        <DataTemplate DataType="{x:Type models:Video}">
+                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" HorizontalAlignment="Stretch">
+								<TextBlock Grid.Column="1" Grid.Row="0" Margin="10,0,0,0" Text="{Binding Title}" TextWrapping="Wrap" FontWeight="Bold"/>
+                                <TextBlock Grid.Column="1" Grid.Row="1" Margin="10,0,0,0" Text="{Binding EpisodeNumber, StringFormat='Episode {0}', TargetNullValue=''}" FontSize="11" Foreground="{DynamicResource SecondaryTextColor}"/>
+                                <TextBlock Grid.Column="1" Grid.Row="2" Margin="10,0,0,0" Text="{Binding DurationText}"/>
+                                <TextBlock Grid.Column="1" Grid.Row="3" Margin="10,0,0,0" Text="{Binding ScheduleText}" TextWrapping="Wrap"/>
+                                <Image Grid.Column="0" Grid.Row="0" Grid.RowSpan="4" Source="{Binding CoverImage}" Height="100" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+
+                                <TextBlock Grid.ColumnSpan="2" Grid.Row="4" Margin="0,5,0,0" Text="No video file" FontWeight="Bold"/>
+                                <Grid Grid.ColumnSpan="2" Grid.Row="5" ColumnDefinitions="*,*" Margin="0,5,0,0"
+                                      IsVisible="{Binding FilePath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,5,0">
+                                        <TextBlock Text="Audio track" />
+                                        <ComboBox ItemsSource="{Binding AudioTracks}" HorizontalAlignment="Stretch"
+                                                  DisplayMemberBinding="{ReflectionBinding Label}"
+                                                  SelectedValueBinding="{ReflectionBinding Id}"
+                                                  SelectedValue="{Binding Settings.AudioTrackId, Mode=TwoWay}"
+                                                  AutomationProperties.Name="Audio track" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="4" Margin="5,0,0,0">
+                                        <TextBlock Text="Subtitle track" />
+                                        <ComboBox ItemsSource="{Binding SubtitleTracks}" HorizontalAlignment="Stretch"
+                                                  DisplayMemberBinding="{ReflectionBinding Label}"
+                                                  SelectedValueBinding="{ReflectionBinding Id}"
+                                                  SelectedValue="{Binding Settings.SubtitleTrackId, Mode=TwoWay}"
+                                                  AutomationProperties.Name="Subtitle track" />
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </DataTemplate>
+                        <DataTemplate DataType="{x:Type models:Transition}">
+                            <!--intentionally blank-->
+                        </DataTemplate>
+                    </ListBox.DataTemplates>
                 </ListBox>
             </DockPanel>
 			

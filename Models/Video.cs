@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Akane.Controls;
@@ -45,6 +46,28 @@ public sealed partial class Video : PresentationContent
 
     /// <summary>True for imported durations, including zero when AniList has no estimate.</summary>
     public bool IsDurationEstimated { get; }
+
+    public string DurationText
+    {
+        get
+        {
+            if (Duration == TimeSpan.Zero)
+            {
+                return "Duration unknown";
+            }
+
+            var amount = Duration.TotalMinutes;
+            var unit = amount == 1 ? "minute" : "minutes";
+            if (amount < 1)
+            {
+                amount = Duration.TotalSeconds;
+                unit = amount == 1 ? "second" : "seconds";
+            }
+
+            var text = $"{amount.ToString("0.#", CultureInfo.CurrentCulture)} {unit}";
+            return IsDurationEstimated ? $"{text} (estimated)" : text;
+        }
+    }
 
     public VideoSettings Settings { get; } = new();
 

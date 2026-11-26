@@ -1,5 +1,4 @@
 using System;
-using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.IO;
 using System.Net.Http;
@@ -30,9 +29,10 @@ public sealed partial class PresentationContext : ObservableObject
     {
         CurrentPage = new QueueSetupPageViewModel(this);
         Queue.CollectionChanged += OnQueueChanged;
+        CurrentContent = Queue.Setup;
     }
 
-    public ObservableCollection<PresentationContent> Queue { get; } = new();
+    public PresentationQueue Queue { get; } = new();
 
     [ObservableProperty]
     public partial ViewModelBase CurrentPage { get; private set; }
@@ -40,8 +40,20 @@ public sealed partial class PresentationContext : ObservableObject
     [ObservableProperty]
     public partial PresentationContent? CurrentContent { get; set; }
 
+    [ObservableProperty]
+    public partial DateTimeOffset? ExpectedFinishTime { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsExpectedFinishTimeEstimated { get; private set; }
+
     partial void OnCurrentContentChanged(PresentationContent? value)
     {
+        if (value == null)
+        {
+            CurrentContent = Queue.Setup;
+            return;
+        }
+
         if (CurrentPage is VideoPageViewModel previousVideoPage)
         {
             previousVideoPage.IsPaused = true;
@@ -49,7 +61,7 @@ public sealed partial class PresentationContext : ObservableObject
 
         switch (value)
         {
-            case null:
+            case QueueSetup:
                 CurrentPage = new QueueSetupPageViewModel(this);
                 break;
             case Video video:
@@ -61,19 +73,78 @@ public sealed partial class PresentationContext : ObservableObject
             default:
                 throw new ArgumentOutOfRangeException(nameof(value), value, "Unsupported presentation content.");
         }
+
+        UpdateSchedule();
     }
 
     private void OnQueueChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         if (CurrentContent != null && e.OldItems?.Contains(CurrentContent) == true && !Queue.Contains(CurrentContent))
         {
-            CurrentContent = null;
+            CurrentContent = Queue.Setup;
         }
 
         if (e.Action == NotifyCollectionChangedAction.Reset)
         {
-            CurrentContent = null;
+            CurrentContent = Queue.Setup;
         }
+
+        UpdateSchedule();
+    }
+
+    public void UpdateSchedule()
+    {
+        UpdateSchedule(DateTimeOffset.Now);
+    }
+
+    internal void UpdateSchedule(DateTimeOffset now)
+    {
+        var currentIndex = CurrentContent == null ? -1 : Queue.IndexOf(CurrentContent);
+        var cursor = now;
+        var isEstimated = false;
+        for (var index = 0; index < Queue.Count; index++)
+        {
+            var content = Queue[index];
+            if (content is QueueSetup)
+            {
+                content.UpdateSchedule(null, null, false);
+                continue;
+            }
+
+            if (index < currentIndex)
+            {
+                // Earlier entries no longer contribute to the remaining playback schedule.
+                content.UpdateSchedule(null, null, false);
+                continue;
+            }
+
+            var start = cursor;
+            var seconds = content.Duration.TotalSeconds;
+            if (content is Video video)
+            {
+                var position = 0d;
+                if (index == currentIndex && CurrentPage is VideoPageViewModel page)
+                {
+                    seconds = page.Duration ?? seconds;
+                    position = Math.Clamp(page.Position, 0, seconds);
+                }
+
+                var speed = video.Settings.PlaybackSpeed;
+                cursor += TimeSpan.FromSeconds((seconds - position) / speed);
+                start -= TimeSpan.FromSeconds(position / speed);
+                isEstimated |= video.IsDurationEstimated;
+            }
+            else
+            {
+                cursor += content.Duration;
+            }
+
+            // An estimated length also makes all subsequent queue times estimates.
+            content.UpdateSchedule(start, cursor, isEstimated);
+        }
+
+        ExpectedFinishTime = Queue.Count == 1 ? null : cursor;
+        IsExpectedFinishTimeEstimated = isEstimated;
     }
 
     public async Task<Video> AddVideoAsync(string filePath, string? title = null,

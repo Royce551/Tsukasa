@@ -2,14 +2,33 @@ using System;
 using Akane.Views.Dialogs;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 
 namespace Akane.Views;
 
 public partial class PresenterWindow : Window
 {
+    private readonly DispatcherTimer _scheduleTimer;
+
     public PresenterWindow()
     {
         InitializeComponent();
+        _scheduleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _scheduleTimer.Tick += UpdateSchedule;
+        Opened += (_, _) =>
+        {
+            UpdateSchedule(this, EventArgs.Empty);
+            _scheduleTimer.Start();
+        };
+        Closed += (_, _) => _scheduleTimer.Stop();
+    }
+
+    private void UpdateSchedule(object? sender, EventArgs e)
+    {
+        if (DataContext is PresentationContext presentation)
+        {
+            presentation.UpdateSchedule();
+        }
     }
 
     public event EventHandler? ContentFullscreenRequested;
