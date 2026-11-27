@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="Akane.Views.Dialogs.TextInputDialog"
+        x:Class="Tsukasa.Views.Dialogs.TextInputDialog"
         Title="Import AniPoint" Width="400" SizeToContent="Height" WindowStartupLocation="CenterOwner"
         TransparencyLevelHint="Transparent" ShowInTaskbar="False" WindowDecorations="None">
     <Border Padding="10" CornerRadius="2" BorderThickness="1"

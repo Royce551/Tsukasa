@@ -1,9 +1,9 @@
 using System;
-using Akane.ViewModels;
+using Tsukasa.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
 
-namespace Akane.Views.Content;
+namespace Tsukasa.Views.Content;
 
 public partial class VideoPageView : UserControl
 {

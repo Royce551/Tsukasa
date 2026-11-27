@@ -1,15 +1,15 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:design="using:Akane.Design"
+        xmlns:design="using:Tsukasa.Design"
         Design.DataContext="{x:Static design:DesignData.Presentation}"
-        xmlns:local="using:Akane"
-        xmlns:controls="using:Akane.Controls"
-        x:Class="Akane.Views.ContentWindow"
+        xmlns:local="using:Tsukasa"
+        xmlns:controls="using:Tsukasa.Controls"
+        x:Class="Tsukasa.Views.ContentWindow"
         x:DataType="local:PresentationContext"
-        Title="Akane" Width="900" Height="600"
+        Title="Tsukasa" Width="900" Height="600"
         Background="{DynamicResource BackgroundColor}">
     <Window.DataTemplates>
-        <local:ViewLocator ViewNamespace="Akane.Views.Content" />
+        <local:ViewLocator ViewNamespace="Tsukasa.Views.Content" />
     </Window.DataTemplates>
     <controls:QueueContentHost Presentation="{Binding}" />
 </Window>

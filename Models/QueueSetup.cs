@@ -1,6 +1,6 @@
 using System;
 
-namespace Akane.Models;
+namespace Tsukasa.Models;
 
 public sealed class QueueSetup : PresentationContent
 {

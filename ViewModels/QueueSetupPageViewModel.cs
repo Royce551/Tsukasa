@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.Input;
 
-namespace Akane.ViewModels;
+namespace Tsukasa.ViewModels;
 
 public sealed partial class QueueSetupPageViewModel : ViewModelBase
 {

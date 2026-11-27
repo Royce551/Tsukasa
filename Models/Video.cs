@@ -5,13 +5,13 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Akane.Controls;
-using Akane.Services;
+using Tsukasa.Controls;
+using Tsukasa.Services;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-namespace Akane.Models;
+namespace Tsukasa.Models;
 
 /// <summary>A video queue entry, optionally awaiting a media file after import.</summary>
 public sealed partial class Video : PresentationContent

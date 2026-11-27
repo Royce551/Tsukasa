@@ -9,7 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 
-namespace Akane.Services;
+namespace Tsukasa.Services;
 
 internal sealed class AniListClient(HttpClient httpClient)
 {

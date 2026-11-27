@@ -1,10 +1,10 @@
 using System.Collections.Specialized;
 using System.Linq;
-using Akane.Models;
+using Tsukasa.Models;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 
-namespace Akane.ViewModels;
+namespace Tsukasa.ViewModels;
 
 public sealed partial class TransitionPageViewModel : ViewModelBase
 {

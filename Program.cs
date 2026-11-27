@@ -1,7 +1,7 @@
 ﻿using Avalonia;
 using System;
 
-namespace Akane
+namespace Tsukasa
 {
     internal sealed class Program
     {

@@ -1,9 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:design="using:Akane.Design"
+             xmlns:design="using:Tsukasa.Design"
              Design.DataContext="{x:Static design:DesignData.TransitionPage}"
-             xmlns:vm="using:Akane.ViewModels"
-             x:Class="Akane.Views.Presenter.TransitionPageView"
+             xmlns:vm="using:Tsukasa.ViewModels"
+             x:Class="Tsukasa.Views.Presenter.TransitionPageView"
              x:DataType="vm:TransitionPageViewModel">
     <!-- Reserve the video view's timeline row and pause-button slot so navigation stays aligned. -->
     <DockPanel Margin="10,5" LastChildFill="False">

@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace Akane.Models;
+namespace Tsukasa.Models;
 
 public abstract class PresentationContent : ObservableObject
 {

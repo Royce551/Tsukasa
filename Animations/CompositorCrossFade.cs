@@ -6,7 +6,7 @@ using Avalonia.Animation;
 using Avalonia.Rendering.Composition;
 using Avalonia.Threading;
 
-namespace Akane.Animations;
+namespace Tsukasa.Animations;
 
 /// <summary>A crossfade that keeps animating on the render thread during UI-thread media work.</summary>
 public sealed class CompositorCrossFade : IPageTransition

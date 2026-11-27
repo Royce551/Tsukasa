@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
-namespace Akane.Views.Dialogs;
+namespace Tsukasa.Views.Dialogs;
 
 public partial class TextInputDialog : Window
 {

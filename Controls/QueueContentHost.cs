@@ -5,18 +5,18 @@ using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Akane.Animations;
-using Akane.Models;
-using Akane.ViewModels;
+using Tsukasa.Animations;
+using Tsukasa.Models;
+using Tsukasa.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using VideoPageView = Akane.Views.Content.VideoPageView;
+using VideoPageView = Tsukasa.Views.Content.VideoPageView;
 
-namespace Akane.Controls;
+namespace Tsukasa.Controls;
 
 /// <summary>Keeps queued video surfaces attached so navigation can reuse decoded frames.</summary>
 public partial class QueueContentHost : Grid

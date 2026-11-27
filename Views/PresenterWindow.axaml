@@ -1,16 +1,16 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:design="using:Akane.Design"
+        xmlns:design="using:Tsukasa.Design"
         Design.DataContext="{x:Static design:DesignData.Presentation}"
-        xmlns:local="using:Akane"
-        xmlns:models="using:Akane.Models"
-        xmlns:behaviors="using:Akane.Behaviors"
-        x:Class="Akane.Views.PresenterWindow"
+        xmlns:local="using:Tsukasa"
+        xmlns:models="using:Tsukasa.Models"
+        xmlns:behaviors="using:Tsukasa.Behaviors"
+        x:Class="Tsukasa.Views.PresenterWindow"
         x:DataType="local:PresentationContext"
-        Title="Akane" Width="1300" Height="600" Opened="Window_Opened"
+        Title="Tsukasa" Width="1300" Height="600" Opened="Window_Opened"
         Background="{DynamicResource BackgroundColor}">
     <Window.DataTemplates>
-        <local:ViewLocator ViewNamespace="Akane.Views.Presenter" />
+        <local:ViewLocator ViewNamespace="Tsukasa.Views.Presenter" />
         <DataTemplate DataType="{x:Type models:TrackChoice}">
             <TextBlock Text="{Binding Label}" />
         </DataTemplate>

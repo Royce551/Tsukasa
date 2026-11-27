@@ -1,11 +1,11 @@
 using System;
-using Akane.Models;
-using Akane.ViewModels;
+using Tsukasa.Models;
+using Tsukasa.ViewModels;
 using Avalonia;
 using Avalonia.Media;
 using AvaloniaDesign = Avalonia.Controls.Design;
 
-namespace Akane.Design;
+namespace Tsukasa.Design;
 
 /// <summary>Local sample data shared by the XAML previews; never created at runtime.</summary>
 public static class DesignData

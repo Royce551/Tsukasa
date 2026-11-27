@@ -3,7 +3,7 @@ using Avalonia.OpenGL;
 using Avalonia.Threading;
 using HanumanInstitute.LibMpv.Avalonia;
 
-namespace Akane.Controls;
+namespace Tsukasa.Controls;
 
 /// <summary>Notifies the player once MPV's OpenGL render context is ready to load media.</summary>
 internal sealed class MpvOpenGlView : OpenGlView

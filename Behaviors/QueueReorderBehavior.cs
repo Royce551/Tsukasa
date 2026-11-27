@@ -1,5 +1,5 @@
 using System.Linq;
-using Akane.Models;
+using Tsukasa.Models;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -8,7 +8,7 @@ using Avalonia.VisualTree;
 using Avalonia.Xaml.Interactions.Draggable;
 using Avalonia.Xaml.Interactivity;
 
-namespace Akane.Behaviors;
+namespace Tsukasa.Behaviors;
 
 /// <summary>Reconciles queue entries after the built-in item drag behavior drops a video.</summary>
 public sealed class QueueReorderBehavior : Behavior<ListBox>

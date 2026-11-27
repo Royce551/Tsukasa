@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 
-namespace Akane.Views;
+namespace Tsukasa.Views;
 
 public partial class ContentWindow : Window
 {

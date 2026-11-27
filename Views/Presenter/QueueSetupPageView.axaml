@@ -1,9 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:design="using:Akane.Design"
+             xmlns:design="using:Tsukasa.Design"
              Design.DataContext="{x:Static design:DesignData.QueueSetupPage}"
-             xmlns:vm="using:Akane.ViewModels"
-             x:Class="Akane.Views.Presenter.QueueSetupPageView"
+             xmlns:vm="using:Tsukasa.ViewModels"
+             x:Class="Tsukasa.Views.Presenter.QueueSetupPageView"
              x:DataType="vm:QueueSetupPageViewModel">
     <Grid>
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="5">

@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Akane.Controls;
-using Akane.Models;
+using Tsukasa.Controls;
+using Tsukasa.Models;
 using Avalonia.Media;
 using HanumanInstitute.LibMpv;
 
-namespace Akane.Services;
+namespace Tsukasa.Services;
 
 internal static class VideoMetadata
 {

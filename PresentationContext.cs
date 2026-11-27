@@ -8,14 +8,14 @@ using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Akane.Models;
-using Akane.Services;
-using Akane.ViewModels;
+using Tsukasa.Models;
+using Tsukasa.Services;
+using Tsukasa.ViewModels;
 using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace Akane;
+namespace Tsukasa;
 
 /// <summary>Shared session state used by both window roles.</summary>
 public sealed partial class PresentationContext : ObservableObject
@@ -28,7 +28,7 @@ public sealed partial class PresentationContext : ObservableObject
 
     static PresentationContext()
     {
-        importHttpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"Akane/{Assembly.GetEntryAssembly()!.GetName().Version}");
+        importHttpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"Tsukasa/{Assembly.GetEntryAssembly()!.GetName().Version}");
     }
 
     public PresentationContext()

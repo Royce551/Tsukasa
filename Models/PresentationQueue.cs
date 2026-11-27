@@ -2,7 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 
-namespace Akane.Models;
+namespace Tsukasa.Models;
 
 /// <summary>A presentation queue whose first entry is always its setup page.</summary>
 public sealed class PresentationQueue : ObservableCollection<PresentationContent>

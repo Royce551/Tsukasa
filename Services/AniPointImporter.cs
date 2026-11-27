@@ -7,9 +7,9 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Akane.Models;
+using Tsukasa.Models;
 
-namespace Akane.Services;
+namespace Tsukasa.Services;
 
 internal sealed class AniPointImporter(HttpClient httpClient)
 {

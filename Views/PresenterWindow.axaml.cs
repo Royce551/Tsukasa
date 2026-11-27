@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
-using Akane.Models;
-using Akane.Views.Dialogs;
+using Tsukasa.Models;
+using Tsukasa.Views.Dialogs;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -10,7 +10,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
-namespace Akane.Views;
+namespace Tsukasa.Views;
 
 public partial class PresenterWindow : Window
 {

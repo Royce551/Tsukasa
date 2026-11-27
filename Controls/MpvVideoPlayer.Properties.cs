@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Data;
 
-namespace Akane.Controls;
+namespace Tsukasa.Controls;
 
 public partial class MpvVideoPlayer
 {

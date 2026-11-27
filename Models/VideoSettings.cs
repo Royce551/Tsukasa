@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace Akane.Models;
+namespace Tsukasa.Models;
 
 public sealed partial class VideoSettings : ObservableObject
 {

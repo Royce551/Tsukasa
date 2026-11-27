@@ -1,11 +1,11 @@
-using Akane.ViewModels;
+using Tsukasa.ViewModels;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 
-namespace Akane;
+namespace Tsukasa;
 
 [RequiresUnreferencedCode("Convention-based view lookup uses reflection.")]
 public class ViewLocator : IDataTemplate
@@ -13,7 +13,7 @@ public class ViewLocator : IDataTemplate
     private readonly Dictionary<Type, Type?> viewTypes = new();
 
     // Each window supplies its own namespace while sharing the same page instance.
-    public string ViewNamespace { get; set; } = "Akane.Views";
+    public string ViewNamespace { get; set; } = "Tsukasa.Views";
 
     public bool Match(object? data)
     {

@@ -1,9 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:design="using:Akane.Design"
+             xmlns:design="using:Tsukasa.Design"
              Design.DataContext="{x:Static design:DesignData.VideoPage}"
-             xmlns:vm="using:Akane.ViewModels"
-             x:Class="Akane.Views.Presenter.VideoPageView"
+             xmlns:vm="using:Tsukasa.ViewModels"
+             x:Class="Tsukasa.Views.Presenter.VideoPageView"
              x:DataType="vm:VideoPageViewModel">
     <DockPanel Margin="10,5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
         <StackPanel DockPanel.Dock="Top" Spacing="5">

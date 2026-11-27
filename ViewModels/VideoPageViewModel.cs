@@ -1,11 +1,11 @@
 using System;
 using System.Windows.Input;
-using Akane.Models;
+using Tsukasa.Models;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-namespace Akane.ViewModels;
+namespace Tsukasa.ViewModels;
 
 public partial class VideoPageViewModel : ViewModelBase, IDisposable
 {
@@ -127,7 +127,7 @@ public partial class VideoPageViewModel : ViewModelBase, IDisposable
     {
         for (var index = Presentation.Queue.IndexOf(Video) - 1; index >= 0; index--)
         {
-            if (Presentation.Queue[index] is Akane.Models.Video or QueueSetup)
+            if (Presentation.Queue[index] is Tsukasa.Models.Video or QueueSetup)
             {
                 Presentation.ShowContent(Presentation.Queue[index]);
                 return;

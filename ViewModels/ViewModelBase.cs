@@ -1,6 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace Akane.ViewModels
+namespace Tsukasa.ViewModels
 {
     public abstract class ViewModelBase : ObservableObject
     {

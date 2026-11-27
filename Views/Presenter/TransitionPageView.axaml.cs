@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 
-namespace Akane.Views.Presenter;
+namespace Tsukasa.Views.Presenter;
 
 public partial class TransitionPageView : UserControl
 {

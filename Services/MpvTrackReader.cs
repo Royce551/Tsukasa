@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using Akane.Controls;
+using Tsukasa.Controls;
 using HanumanInstitute.LibMpv;
 
-namespace Akane.Services;
+namespace Tsukasa.Services;
 
 internal static class MpvTrackReader
 {

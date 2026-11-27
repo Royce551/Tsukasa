@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using Akane.Services;
+using Tsukasa.Services;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -12,7 +12,7 @@ using CommunityToolkit.Mvvm.Input;
 using HanumanInstitute.LibMpv;
 using HanumanInstitute.LibMpv.Core;
 
-namespace Akane.Controls;
+namespace Tsukasa.Controls;
 
 public partial class MpvVideoPlayer : UserControl
 {
