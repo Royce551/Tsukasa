@@ -16,6 +16,8 @@ public partial class VideoPageView : UserControl
         DataContextChanged += (_, _) => PublishPlaybackState();
     }
 
+    internal void Preload() => Player.Preload();
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);

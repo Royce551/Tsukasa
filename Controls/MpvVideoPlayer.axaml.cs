@@ -61,6 +61,17 @@ public partial class MpvVideoPlayer : UserControl
 
     public void Reload() => PrepareSource();
 
+    /// <summary>Prepares the beginning of the source without starting playback.</summary>
+    public void Preload()
+    {
+        SetCurrentValue(IsPausedProperty, true);
+        SetCurrentValue(PositionProperty, 0d);
+        if (!HasMedia && sourceToLoad == null && currentEntryId == null)
+        {
+            Reload();
+        }
+    }
+
     [RelayCommand]
     public void Play()
     {
@@ -102,7 +113,18 @@ public partial class MpvVideoPlayer : UserControl
         }
         else if (change.Property == IsPausedProperty)
         {
-            RunPlaybackAction(context => context.Pause.Set(IsPaused));
+            RunPlaybackAction(context =>
+            {
+                // A retained player can be returning to the start of its video.
+                // Apply that seek before resuming instead of waiting for the timer.
+                if (!IsPaused && requestedSeek is { } seekPosition && CanSeek)
+                {
+                    requestedSeek = null;
+                    context.Seek(seekPosition, SeekOption.Absolute | SeekOption.Exact).Invoke();
+                }
+
+                context.Pause.Set(IsPaused);
+            });
         }
         else if (change.Property == VolumeProperty)
         {

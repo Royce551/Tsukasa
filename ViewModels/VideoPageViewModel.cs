@@ -7,7 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Akane.ViewModels;
 
-public partial class VideoPageViewModel : ViewModelBase
+public partial class VideoPageViewModel : ViewModelBase, IDisposable
 {
     public VideoPageViewModel(PresentationContext presentation, Video video)
     {
@@ -15,7 +15,23 @@ public partial class VideoPageViewModel : ViewModelBase
         Video = video;
         Duration = video.Duration.TotalSeconds;
 
-        video.PlaybackFinished += (_, _) => Dispatcher.UIThread.Post(() => NextVideoCommand.Execute(null));
+        video.PlaybackFinished += OnPlaybackFinished;
+    }
+
+    private void OnPlaybackFinished(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (Presentation.CurrentPage == this)
+            {
+                NextVideoCommand.Execute(null);
+            }
+        });
+    }
+
+    public void Dispose()
+    {
+        Video.PlaybackFinished -= OnPlaybackFinished;
     }
 
     // Presenter views can reach queue navigation and page changes through this property.

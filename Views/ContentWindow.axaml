@@ -3,7 +3,7 @@
         xmlns:design="using:Akane.Design"
         Design.DataContext="{x:Static design:DesignData.Presentation}"
         xmlns:local="using:Akane"
-        xmlns:animations="using:Akane.Animations"
+        xmlns:controls="using:Akane.Controls"
         x:Class="Akane.Views.ContentWindow"
         x:DataType="local:PresentationContext"
         Title="Akane" Width="900" Height="600"
@@ -11,10 +11,5 @@
     <Window.DataTemplates>
         <local:ViewLocator ViewNamespace="Akane.Views.Content" />
     </Window.DataTemplates>
-    <TransitioningContentControl Content="{Binding CurrentPage}" Background="Black"
-                                 HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
-        <TransitioningContentControl.PageTransition>
-            <animations:CompositorCrossFade Duration="0:0:0.75" />
-        </TransitioningContentControl.PageTransition>
-    </TransitioningContentControl>
+    <controls:QueueContentHost Presentation="{Binding}" />
 </Window>

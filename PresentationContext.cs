@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Reflection;
 using System.Text;
@@ -21,6 +23,8 @@ public sealed partial class PresentationContext : ObservableObject
     private static readonly HttpClient importHttpClient = new();
     private bool isReorderingQueue;
     private PresentationContent? contentBeforeReorder;
+    private readonly Dictionary<Video, VideoPageViewModel> videoPages = new();
+    private bool videoPageCleanupPending;
 
     static PresentationContext()
     {
@@ -90,7 +94,11 @@ public sealed partial class PresentationContext : ObservableObject
                 CurrentPage = new QueueSetupPageViewModel(this);
                 break;
             case Video video:
-                CurrentPage = new VideoPageViewModel(this, video);
+                var videoPage = GetVideoPage(video);
+                videoPage.Position = 0;
+                CurrentPage = videoPage;
+                videoPage.IsPaused = false;
+                videoPage.PlayCommand?.Execute(null);
                 break;
             case Transition transition:
                 var transitionPage = new TransitionPageViewModel(this, transition);
@@ -102,6 +110,17 @@ public sealed partial class PresentationContext : ObservableObject
         }
 
         UpdateSchedule();
+    }
+
+    internal VideoPageViewModel GetVideoPage(Video video)
+    {
+        if (!videoPages.TryGetValue(video, out var page))
+        {
+            page = new VideoPageViewModel(this, video) { IsPaused = true };
+            videoPages.Add(video, page);
+        }
+
+        return page;
     }
 
     internal void BeginQueueReorder()
@@ -128,6 +147,22 @@ public sealed partial class PresentationContext : ObservableObject
 
     private void OnQueueChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        // Reordering can temporarily remove an entry. Release pages only after
+        // the collection has settled, so moving a video preserves its player.
+        if (!videoPageCleanupPending)
+        {
+            videoPageCleanupPending = true;
+            Dispatcher.UIThread.Post(() =>
+            {
+                videoPageCleanupPending = false;
+                foreach (var video in videoPages.Keys.Where(video => !Queue.Contains(video)).ToArray())
+                {
+                    videoPages[video].Dispose();
+                    videoPages.Remove(video);
+                }
+            }, DispatcherPriority.Background);
+        }
+
         if (isReorderingQueue)
         {
             return;
