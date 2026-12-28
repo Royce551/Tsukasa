@@ -12,7 +12,6 @@
         Volume="{Binding Video.Settings.Volume, Mode=TwoWay}"
         IsMuted="{Binding Video.Settings.IsMuted, Mode=TwoWay}"
         PlaybackSpeed="{Binding Video.Settings.PlaybackSpeed, Mode=TwoWay}"
-        Position="{Binding Position, Mode=TwoWay}"
         VideoTrackId="{Binding Video.Settings.VideoTrackId, Mode=TwoWay}"
         AudioTrackId="{Binding Video.Settings.AudioTrackId, Mode=TwoWay}"
         SubtitleTrackId="{Binding Video.Settings.SubtitleTrackId, Mode=TwoWay}"

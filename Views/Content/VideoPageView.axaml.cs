@@ -35,6 +35,7 @@ public partial class VideoPageView : UserControl
         if (DataContext is VideoPageViewModel page && ReferenceEquals(page.PlayCommand, Player.PlayCommand))
         {
             page.PlayCommand = null;
+            page.SeekCommand = null;
             page.HasMedia = false;
             page.CanSeek = false;
             page.Status = null;
@@ -74,6 +75,12 @@ public partial class VideoPageView : UserControl
 
     private void OnPlaybackPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
+        if (args.Property == Controls.MpvVideoPlayer.PositionProperty && DataContext is VideoPageViewModel page)
+        {
+            page.Position = Player.Position;
+            return;
+        }
+
         if (args.Property == Controls.MpvVideoPlayer.DurationProperty ||
             args.Property == Controls.MpvVideoPlayer.CanSeekProperty ||
             args.Property == Controls.MpvVideoPlayer.HasMediaProperty ||
@@ -98,7 +105,9 @@ public partial class VideoPageView : UserControl
             {
                 page.Video.Tracks = Player.Tracks;
             }
+            page.Position = Player.Position;
             page.PlayCommand = Player.PlayCommand;
+            page.SeekCommand = Player.SeekCommand;
         }
     }
 }

@@ -88,6 +88,8 @@ public partial class VideoPageViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial ICommand? PlayCommand { get; set; }
 
+    public IRelayCommand<double>? SeekCommand { get; set; }
+
     [RelayCommand]
     private void TogglePause()
     {
@@ -110,12 +112,12 @@ public partial class VideoPageViewModel : ViewModelBase, IDisposable
     [RelayCommand(CanExecute = nameof(CanSeek))]
     private void SkipBack()
     {
-        Position = Math.Max(0, Position - 10);
+        SeekCommand?.Execute(Math.Max(0, Position - 10));
     }
 
     [RelayCommand(CanExecute = nameof(CanSeek))]
     private void SkipForward()
     {
-        Position = Math.Min(Duration ?? double.MaxValue, Position + 10);
+        SeekCommand?.Execute(Math.Min(Duration ?? double.MaxValue, Position + 10));
     }
 }

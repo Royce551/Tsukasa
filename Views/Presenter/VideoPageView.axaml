@@ -24,9 +24,9 @@
         <DockPanel x:Name="PlaybackBar" DockPanel.Dock="Bottom">
             <TextBlock DockPanel.Dock="Left" Text="{Binding PositionString}" Margin="0,1,0,0" VerticalAlignment="Center"/>
             <TextBlock DockPanel.Dock="Right" Text="{Binding DurationString}" Margin="0,1,0,0" VerticalAlignment="Center"/>
-            <Slider
+            <Slider x:Name="SeekBar"
                     Minimum="0" Maximum="{Binding Duration, TargetNullValue=1}"
-                    Value="{Binding Position, Mode=TwoWay}" IsEnabled="{Binding CanSeek}"
+                    Value="{Binding Position, Mode=OneWay}" IsEnabled="{Binding CanSeek}"
                     AutomationProperties.Name="Playback position" />
         </DockPanel>
         <DockPanel DockPanel.Dock="Bottom" LastChildFill="False" Margin="0,0,0,5">

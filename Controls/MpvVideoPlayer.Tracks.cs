@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using Avalonia.Threading;
 using HanumanInstitute.LibMpv;
 using HanumanInstitute.LibMpv.Core;
@@ -11,15 +12,25 @@ namespace Tsukasa.Controls;
 
 public partial class MpvVideoPlayer
 {
+    private int trackRefreshPending;
+
     private void OnTracksChanged(object? sender, EventArgs e)
     {
-        Dispatcher.UIThread.Post(() =>
+        // MPV can report several selection and reconfiguration events for one change.
+        // Read the full track list once when the UI processes the pending notifications.
+        if (Interlocked.Exchange(ref trackRefreshPending, 1) == 0)
         {
-            if (HasMedia && sender is MpvContext context && context == MpvContext)
-            {
-                RefreshTracks(context);
-            }
-        });
+            Dispatcher.UIThread.Post(RefreshPendingTracks);
+        }
+    }
+
+    private void RefreshPendingTracks()
+    {
+        Interlocked.Exchange(ref trackRefreshPending, 0);
+        if (HasMedia && MpvContext is { } context)
+        {
+            RefreshTracks(context);
+        }
     }
 
     private void RefreshTracks(MpvContext context)

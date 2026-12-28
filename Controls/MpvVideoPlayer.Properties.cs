@@ -32,10 +32,8 @@ public partial class MpvVideoPlayer
         ValidateMethodName = nameof(ValidatePlaybackSpeed))]
     public partial double PlaybackSpeed { get; set; }
 
-    /// <summary>Playback position in seconds. Setting it seeks once the media is seekable.</summary>
-    [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay,
-        ValidateMethodName = nameof(ValidatePosition))]
-    public partial double Position { get; set; }
+    [GeneratedDirectProperty]
+    public partial double Position { get; private set; }
 
     [GeneratedStyledProperty(DefaultBindingMode = BindingMode.TwoWay)]
     public partial int? VideoTrackId { get; set; }
@@ -80,10 +78,5 @@ public partial class MpvVideoPlayer
     private static bool ValidatePlaybackSpeed(double value)
     {
         return double.IsFinite(value) && value is >= 0.01 and <= 100;
-    }
-
-    private static bool ValidatePosition(double value)
-    {
-        return double.IsFinite(value) && value >= 0;
     }
 }

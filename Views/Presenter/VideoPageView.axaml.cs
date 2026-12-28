@@ -1,6 +1,7 @@
 using System;
 using Tsukasa.ViewModels;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 
@@ -11,6 +12,36 @@ public partial class VideoPageView : UserControl
     public VideoPageView()
     {
         InitializeComponent();
+
+        // Read the slider after Avalonia handles input. Binding updates and range
+        // changes can also raise ValueChanged, but must never request a seek.
+        SeekBar.AddHandler(PointerPressedEvent, OnSeekPointer, RoutingStrategies.Bubble, handledEventsToo: true);
+        SeekBar.AddHandler(PointerMovedEvent, OnSeekPointer, RoutingStrategies.Bubble, handledEventsToo: true);
+        SeekBar.AddHandler(KeyDownEvent, OnSeekKey, RoutingStrategies.Bubble, handledEventsToo: true);
+    }
+
+    private void OnSeekPointer(object? sender, PointerEventArgs e)
+    {
+        if (e.GetCurrentPoint(SeekBar).Properties.IsLeftButtonPressed)
+        {
+            SeekFromSlider();
+        }
+    }
+
+    private void OnSeekKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Handled)
+        {
+            SeekFromSlider();
+        }
+    }
+
+    private void SeekFromSlider()
+    {
+        if (DataContext is VideoPageViewModel page && SeekBar.Value != page.Position)
+        {
+            page.SeekCommand?.Execute(SeekBar.Value);
+        }
     }
 
     private async void ImportVideoClicked(object? sender, RoutedEventArgs e)

@@ -210,7 +210,7 @@ public sealed partial class PresentationContext : ObservableObject
                 break;
             case Video video:
                 var videoPage = GetVideoPage(video);
-                videoPage.Position = 0;
+                videoPage.SeekCommand?.Execute(0);
                 CurrentPage = videoPage;
                 videoPage.IsPaused = false;
                 videoPage.PlayCommand?.Execute(null);
@@ -326,7 +326,7 @@ public sealed partial class PresentationContext : ObservableObject
         await video.AssignFileAsync(filePath, cancellationToken);
         if (CurrentPage is VideoPageViewModel page && page.Video == video)
         {
-            page.Position = 0;
+            page.SeekCommand?.Execute(0);
             page.Duration = video.Duration.TotalSeconds;
         }
 

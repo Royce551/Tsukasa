@@ -1,76 +1,152 @@
 using System;
 using System.Threading;
-using Avalonia.OpenGL;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Rendering.Composition;
 using Avalonia.Threading;
-using HanumanInstitute.LibMpv.Avalonia;
-using HanumanInstitute.LibMpv.Core;
+using HanumanInstitute.LibMpv;
 
 namespace Tsukasa.Controls;
 
-/// <summary>Notifies the player once MPV's OpenGL render context is ready to load media.</summary>
-internal sealed class MpvOpenGlView : OpenGlView
+internal sealed class MpvOpenGlView : Decorator, IDisposable
 {
-    // MPV holds a native function pointer, so keep the delegate alive with the view.
-    private readonly MpvRenderContextSetUpdateCallbackCallback updateCallback;
-    private int frameRequestPending;
-    private volatile bool isRenderContextReady;
+    // Both paths use the wrapper's configured MPV core and the same track observers.
+    private readonly MpvDispatcherView fallback = new();
+    private CompositionCustomVisual? visual;
+    private bool stopping;
+    private bool disposed;
+    private double observedPosition;
 
-    public unsafe MpvOpenGlView()
+    public MpvOpenGlView()
     {
-        updateCallback = _ => QueueFrame();
+        fallback.RenderContextReady += (_, _) => NotifyReady();
+        fallback.FrameRendered += OnFrameRendered;
+        MpvContext.TimePos.Changed += OnTimeChanged;
     }
 
-    public bool IsRenderContextReady => isRenderContextReady;
+    public MpvContext MpvContext => fallback.MpvContext;
 
+    // Share one native position observer between the playback timer and diagnostics.
+    internal double ObservedPosition
+    {
+        get => Volatile.Read(ref observedPosition);
+        set => Volatile.Write(ref observedPosition, value);
+    }
+
+    private void OnTimeChanged(object? sender, MpvValueChangedEventArgs<double, double> e)
+    {
+        if (e.NewValue is double position && position >= 0)
+        {
+            ObservedPosition = position;
+        }
+    }
+
+    public bool IsRenderContextReady { get; private set; }
     public event EventHandler? RenderContextReady;
     internal event Action? FrameRendered;
+    internal event Action<double>? SeekIssued;
 
-    private void QueueFrame()
+    internal void OnSeekIssued(double target) => SeekIssued?.Invoke(target);
+
+    internal void OnFrameRendered() => FrameRendered?.Invoke();
+
+    private void NotifyReady()
     {
-        if (Interlocked.Exchange(ref frameRequestPending, 1) == 0)
+        IsRenderContextReady = true;
+        RenderContextReady?.Invoke(this, EventArgs.Empty);
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (!stopping && Child is null)
         {
-            Dispatcher.UIThread.Post(RequestFrame, DispatcherPriority.Render);
+            StartRenderer();
         }
     }
 
-    private void RequestFrame()
+    private void StartRenderer()
     {
-        Interlocked.Exchange(ref frameRequestPending, 0);
-        if (isRenderContextReady)
+        var compositor = ElementComposition.GetElementVisual(this)?.Compositor;
+        // The wrapper handles the platform-specific display connections outside Windows.
+        if (!OperatingSystem.IsWindows() || compositor is null)
         {
-            RequestNextFrameRendering();
+            Child = fallback;
+            return;
+        }
+
+        var handler = new MpvCompositionRenderer(this);
+        visual = compositor.CreateCustomVisual(handler);
+        visual.Size = new Vector(Bounds.Width, Bounds.Height);
+        ElementComposition.SetElementChildVisual(this, visual);
+    }
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        if (visual is not null)
+        {
+            visual.Size = new Vector(Bounds.Width, Bounds.Height);
         }
     }
 
-    protected override void OnOpenGlRender(GlInterface gl, int framebuffer)
+    internal void RendererInitialized(bool supported)
     {
-        base.OnOpenGlRender(gl, framebuffer);
-        FrameRendered?.Invoke();
-    }
-
-    protected override unsafe void OnOpenGlInit(GlInterface gl)
-    {
-        base.OnOpenGlInit(gl);
-
-        // OpenGlView queues each update at background priority, behind UI input.
-        // Replace only its scheduling callback and leave GL ownership with the wrapper.
-        MpvContext.RenderContextSetUpdateCallback(updateCallback, null);
-        isRenderContextReady = true;
-
-        // MPV commands must run outside the GL callback. Posting also allows
-        // the owner to discard this notification after detachment or shutdown.
         Dispatcher.UIThread.Post(() =>
         {
-            if (isRenderContextReady)
+            if (visual is null)
             {
-                RenderContextReady?.Invoke(this, EventArgs.Empty);
+                return;
+            }
+
+            if (supported)
+            {
+                NotifyReady();
+            }
+            else
+            {
+                ElementComposition.SetElementChildVisual(this, null);
+                visual = null;
+                Child = fallback;
             }
         });
     }
 
-    protected override void OnOpenGlDeinit(GlInterface gl)
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        isRenderContextReady = false;
-        base.OnOpenGlDeinit(gl);
+        IsRenderContextReady = false;
+        if (visual is not null)
+        {
+            // The compositor must release the GL resources before the player frees MPV.
+            stopping = true;
+            visual.SendHandlerMessage((Action)RendererStopped);
+            ElementComposition.SetElementChildVisual(this, null);
+            visual = null;
+        }
+
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void RendererStopped()
+    {
+        stopping = false;
+        if (disposed)
+        {
+            fallback.Dispose();
+        }
+        else if (VisualRoot is not null)
+        {
+            StartRenderer();
+        }
+    }
+
+    public void Dispose()
+    {
+        disposed = true;
+        MpvContext.TimePos.Changed -= OnTimeChanged;
+        if (!stopping)
+        {
+            fallback.Dispose();
+        }
     }
 }

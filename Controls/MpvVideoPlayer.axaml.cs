@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Threading;
 using Tsukasa.Models;
 using Avalonia;
 using Avalonia.Controls;
@@ -22,10 +21,8 @@ public partial class MpvVideoPlayer : UserControl
     private long? currentEntryId;
     private long startedEntryId;
     private long renderStart;
-    private bool updatingPosition;
     private bool updatingTrackSelection;
     private double? requestedSeek;
-    private double observedPosition;
     private volatile bool seeking;
 
     private readonly HashSet<string> loadedSubtitleFiles = new();
@@ -70,7 +67,7 @@ public partial class MpvVideoPlayer : UserControl
     public void Preload()
     {
         SetCurrentValue(IsPausedProperty, true);
-        SetCurrentValue(PositionProperty, 0d);
+        Seek(0);
         if (!HasMedia && sourceToLoad == null && currentEntryId == null)
         {
             Reload();
@@ -108,24 +105,15 @@ public partial class MpvVideoPlayer : UserControl
         {
             PrepareSource();
         }
-        else if (change.Property == PositionProperty)
-        {
-            if (!updatingPosition && CanSeek)
-            {
-                // Coalesce changes so a bound seek slider cannot flood MPV with exact seeks.
-                requestedSeek = Position;
-            }
-        }
         else if (change.Property == IsPausedProperty)
         {
             RunPlaybackAction(context =>
             {
                 // A retained player can be returning to the start of its video.
                 // Apply that seek before resuming instead of waiting for the timer.
-                if (!IsPaused && requestedSeek is { } seekPosition && CanSeek)
+                if (!IsPaused && requestedSeek is double target && CanSeek)
                 {
-                    requestedSeek = null;
-                    context.Seek(seekPosition, SeekOption.Absolute | SeekOption.Exact).Invoke();
+                    ApplyPendingSeek(context, target);
                 }
 
                 context.Pause.Set(IsPaused);
@@ -190,7 +178,6 @@ public partial class MpvVideoPlayer : UserControl
         {
             videoRenderer.RenderContextReady -= OnRenderContextReady;
             var context = videoRenderer.MpvContext;
-            context.TimePos.Changed -= OnTimeChanged;
             context.Seeking.Changed -= OnSeekingChanged;
             context.Duration.Changed -= OnDurationChanged;
             context.Seekable.Changed -= OnSeekableChanged;
@@ -262,6 +249,13 @@ public partial class MpvVideoPlayer : UserControl
             VerticalAlignment = VerticalAlignment.Stretch
         };
         var context = videoRenderer.MpvContext;
+
+        if (OperatingSystem.IsWindows())
+        {
+            // Prefer GPU texture sharing when available, then use the wrapper's copy-based fallback.
+            context.SetPropertyString("hwdec", "d3d11va,auto-copy");
+        }
+
         // MPV's default render timing can block Avalonia's compositor for a video
         // frame interval. Let MPV schedule rendering without that blocking wait.
         context.SetPropertyDouble("video-timing-offset", 0);
@@ -269,8 +263,10 @@ public partial class MpvVideoPlayer : UserControl
         // Give local playback more headroom for short disk stalls.
         context.SetPropertyDouble("demuxer-readahead-secs", 10);
 
+        // Give audio output extra headroom during short scheduling delays.
+        context.SetPropertyDouble("audio-buffer", 0.5);
+
         videoRenderer.RenderContextReady += OnRenderContextReady;
-        context.TimePos.Changed += OnTimeChanged;
         context.Seeking.Changed += OnSeekingChanged;
         context.Duration.Changed += OnDurationChanged;
         context.Seekable.Changed += OnSeekableChanged;
@@ -293,12 +289,13 @@ public partial class MpvVideoPlayer : UserControl
 
     private void UpdatePlayback(object? sender, EventArgs e)
     {
-        if (MpvContext is not { } context)
+        if (renderer is null)
         {
             updateTimer.Stop();
             return;
         }
 
+        var context = renderer.MpvContext;
         try
         {
             if (sourceToLoad != null)
@@ -320,17 +317,15 @@ public partial class MpvVideoPlayer : UserControl
                 return;
             }
 
-            if (requestedSeek is { } seekPosition)
+            if (requestedSeek is double target)
             {
-                requestedSeek = null;
-                context.Seek(seekPosition, SeekOption.Absolute | SeekOption.Exact).Invoke();
+                ApplyPendingSeek(context, target);
                 return;
             }
 
-            var position = Volatile.Read(ref observedPosition);
-            if (!seeking && position != Position)
+            if (!seeking)
             {
-                PublishPosition(position);
+                Position = renderer.ObservedPosition;
             }
         }
         catch (MpvException error) when (error.Code == (int)MpvError.PropertyUnavailable)
@@ -383,16 +378,6 @@ public partial class MpvVideoPlayer : UserControl
         }
     }
 
-    // MPV can send position updates at frame rate. Keep only the latest sample
-    // and let the UI timer publish it without a synchronous round trip to MPV.
-    private void OnTimeChanged(object? sender, MpvValueChangedEventArgs<double, double> e)
-    {
-        if (e.NewValue is double position && position >= 0)
-        {
-            Volatile.Write(ref observedPosition, position);
-        }
-    }
-
     private void OnSeekingChanged(object? sender, MpvValueChangedEventArgs<bool, bool> e)
     {
         seeking = e.NewValue == true;
@@ -420,18 +405,24 @@ public partial class MpvVideoPlayer : UserControl
         });
     }
 
-    private void PublishPosition(double position)
+    [RelayCommand]
+    private void Seek(double seconds)
     {
-        // Keep TwoWay bindings in place and avoid scheduling a seek for playback updates.
-        updatingPosition = true;
-        try
+        if (!CanSeek || !double.IsFinite(seconds) || seconds < 0)
         {
-            SetCurrentValue(PositionProperty, position);
+            return;
         }
-        finally
-        {
-            updatingPosition = false;
-        }
+
+        // Show the requested position immediately, but coalesce drag updates until the next tick.
+        Position = seconds;
+        requestedSeek = seconds;
+    }
+
+    private void ApplyPendingSeek(MpvContext context, double target)
+    {
+        requestedSeek = null;
+        renderer?.OnSeekIssued(target);
+        context.Seek(target, SeekOption.Absolute | SeekOption.Exact).Invoke();
     }
 
     private void OnStartFile(object? sender, MpvStartFileEventArgs e)
@@ -504,9 +495,14 @@ public partial class MpvVideoPlayer : UserControl
         CanSeek = false;
         Duration = null;
         requestedSeek = null;
-        Volatile.Write(ref observedPosition, 0);
+
+        if (renderer is not null)
+        {
+            renderer.ObservedPosition = 0;
+        }
+
         seeking = false;
-        PublishPosition(0);
+        Position = 0;
         Tracks = Array.Empty<MpvTrack>();
     }
 
