@@ -1,0 +1,29 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Tsukasa.ViewModels"
+        x:Class="Tsukasa.Views.PlaybackDiagnosticsWindow"
+        x:DataType="vm:PlaybackDiagnosticsViewModel"
+        Title="Tsukasa - Playback diagnostics" Width="900" Height="640"
+        Background="{DynamicResource BackgroundColor}" WindowStartupLocation="CenterOwner">
+    <Window.Styles>
+        <Style Selector="TextBlock.mono">
+            <Setter Property="FontFamily" Value="Cascadia Code" />
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+    </Window.Styles>
+    <Grid Margin="18" RowDefinitions="Auto,Auto,Auto,2*,Auto,Auto,3*,Auto">
+        <TextBlock Text="Playback diagnostics" FontWeight="Bold" FontSize="20" />
+        <TextBlock Grid.Row="1" Text="{Binding Statistics}" Margin="0,12" Classes="mono" />
+        <TextBlock Grid.Row="2" FontWeight="Bold" Margin="0,4,0,6"
+                   Text="GL gaps (75 ms+), UI gaps (200 ms+) and MPV drop notifications, newest first" />
+        <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Auto">
+            <TextBlock Text="{Binding EventLog}" Classes="mono" />
+        </ScrollViewer>
+        <TextBlock Grid.Row="4" Text="Last 30 seconds, newest first" FontWeight="Bold" Margin="0,4,0,6" />
+        <TextBlock Grid.Row="5" Classes="mono" Foreground="{DynamicResource SecondaryTextColor}"
+                   xml:space="preserve">Time            Pos s  Audio s  A/V ms  UI ms  GL ms   Out   Dec   MiB/s  Buf s  Wait Pause</TextBlock>
+        <ScrollViewer Grid.Row="6" HorizontalScrollBarVisibility="Auto">
+            <TextBlock Text="{Binding History}" Classes="mono" />
+        </ScrollViewer>
+    </Grid>
+</Window>

@@ -4,6 +4,8 @@ using Tsukasa.Views;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
 
@@ -25,10 +27,33 @@ public partial class App : Application
         {
             var presentation = new PresentationContext();
             var presenterWindow = new PresenterWindow { DataContext = presentation };
+            PlaybackDiagnosticsWindow? diagnostics = null;
             var contentWindow = new ContentWindow { DataContext = presentation };
+            presenterWindow.AddHandler(InputElement.KeyDownEvent, OpenDiagnostics, RoutingStrategies.Tunnel);
+            contentWindow.AddHandler(InputElement.KeyDownEvent, OpenDiagnostics, RoutingStrategies.Tunnel);
             var previousContentState = WindowState.Normal;
             var contentClosed = false;
             contentWindow.Closed += ContentWindowClosed;
+
+            void OpenDiagnostics(object? sender, KeyEventArgs e)
+            {
+                if (e.Key != Key.F10 || e.KeyModifiers != KeyModifiers.None)
+                {
+                    return;
+                }
+
+                e.Handled = true;
+                if (diagnostics is null)
+                {
+                    diagnostics = new PlaybackDiagnosticsWindow(() => contentWindow.ContentHost.ActiveRenderer);
+                    diagnostics.Closed += (_, _) => diagnostics = null;
+                    diagnostics.Show(presenterWindow);
+                }
+                else
+                {
+                    diagnostics.Activate();
+                }
+            }
 
             void ContentWindowClosed(object? sender, EventArgs e)
             {
@@ -66,6 +91,7 @@ public partial class App : Application
                 {
                     contentWindow = new ContentWindow { DataContext = presentation };
                     contentWindow.Closed += ContentWindowClosed;
+                    contentWindow.AddHandler(InputElement.KeyDownEvent, OpenDiagnostics, RoutingStrategies.Tunnel);
                     contentClosed = false;
                     previousContentState = WindowState.Normal;
                     contentWindow.Show(presenterWindow);

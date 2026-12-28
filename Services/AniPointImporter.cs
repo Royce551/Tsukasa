@@ -36,10 +36,30 @@ internal sealed class AniPointImporter(HttpClient httpClient)
             entries.Add((show.Id, ParseEpisodes(show.Episode)));
         }
 
+        var videos = await GetVideosAsync(entries, cancellationToken);
+        var queue = new List<PresentationContent>();
+        foreach (var video in videos)
+        {
+            queue.Add(video.Transition);
+            queue.Add(video);
+        }
+
+        return new AniPointImport(document.Title, document.Number, queue);
+    }
+
+    public async Task<Video> GetShowAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var videos = await GetVideosAsync([(id, [1])], cancellationToken);
+        return videos.Single();
+    }
+
+    private async Task<List<Video>> GetVideosAsync(
+        IReadOnlyList<(int ShowId, IReadOnlyList<int> Episodes)> entries, CancellationToken cancellationToken)
+    {
         var aniList = new AniListClient(httpClient);
         var shows = await aniList.GetShowsAsync(entries.Select(entry => entry.ShowId), cancellationToken);
         var artwork = new Dictionary<int, ShowArtwork>();
-        var queue = new List<PresentationContent>();
+        var videos = new List<Video>();
         try
         {
             foreach (var entry in entries)
@@ -60,12 +80,11 @@ internal sealed class AniPointImporter(HttpClient httpClient)
                 foreach (var episode in entry.Episodes)
                 {
                     var video = new Video(show.Id, episode, show.DisplayTitle, duration, images.Cover, images.Banner);
-                    queue.Add(video.Transition);
-                    queue.Add(video);
+                    videos.Add(video);
                 }
             }
 
-            return new AniPointImport(document.Title, document.Number, queue);
+            return videos;
         }
         catch
         {

@@ -38,6 +38,8 @@ public partial class QueueContentHost : Grid
         Children.Add(new Border { Background = Brushes.Black, ZIndex = 0 });
     }
 
+    internal MpvOpenGlView? ActiveRenderer => (currentView as VideoPageView)?.Renderer;
+
     [GeneratedStyledProperty]
     public partial PresentationContext? Presentation { get; set; }
 

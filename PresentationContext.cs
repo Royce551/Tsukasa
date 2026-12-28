@@ -18,6 +18,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SIADL.Avalonia.Dialogs;
 
 namespace Tsukasa;
 
@@ -68,7 +69,7 @@ public sealed partial class PresentationContext : ObservableObject
     [NotifyPropertyChangedFor(nameof(VersionInformation))]
     [NotifyPropertyChangedFor(nameof(IsMpvInstalled))]
     [NotifyPropertyChangedFor(nameof(ShowMpvDownload))]
-    [NotifyCanExecuteChangedFor(nameof(ImportBallotCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ImportBallotCommand), nameof(AddShowCommand))]
     private partial string? MpvVersion { get; set; }
 
     public bool IsMpvInstalled => MpvVersion is not null;
@@ -120,6 +121,35 @@ public sealed partial class PresentationContext : ObservableObject
         catch (Exception error)
         {
             ErrorMessage = $"Could not import AniPoint file. {error.Message}";
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(IsMpvInstalled))]
+    private async Task AddShowAsync(Window owner)
+    {
+        ErrorMessage = null;
+        try
+        {
+            var dialog = new TextInputDialog("Enter the AniList anime ID:") { Title = "Add show" };
+            var input = await dialog.ShowDialog<string?>(owner);
+            if (input is null)
+            {
+                return;
+            }
+
+            if (!int.TryParse(input, out var id) || id <= 0)
+            {
+                ErrorMessage = "Enter a positive AniList ID number.";
+                return;
+            }
+
+            var importer = new AniPointImporter(httpClient);
+            var video = await importer.GetShowAsync(id);
+            Queue.AddVideo(video);
+        }
+        catch (Exception error)
+        {
+            ErrorMessage = $"Could not add show. {error.Message}";
         }
     }
 

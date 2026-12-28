@@ -45,6 +45,8 @@
                 <Button DockPanel.Dock="Left" Margin="10,0,0,0" Click="ArrangeWindowsClicked">Arrange windows</Button>
                 <Button DockPanel.Dock="Right" Command="{Binding ImportBallotCommand}"
                         CommandParameter="{Binding $parent[Window]}">Import AniPoint ballot...</Button>
+                <Button DockPanel.Dock="Right" Margin="0,0,10,0" Command="{Binding AddShowCommand}"
+                        CommandParameter="{Binding $parent[Window]}">Add show...</Button>
                 <Button DockPanel.Dock="Right" Margin="0,0,10,0">Reset</Button>
                 <TextBlock DockPanel.Dock="Right" Margin="0,0,10,0" Text="{Binding ErrorMessage}"
                            IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"

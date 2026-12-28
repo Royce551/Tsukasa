@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Threading;
 using Tsukasa.Models;
 using Avalonia;
 using Avalonia.Controls;
@@ -24,7 +25,12 @@ public partial class MpvVideoPlayer : UserControl
     private bool updatingPosition;
     private bool updatingTrackSelection;
     private double? requestedSeek;
+    private double observedPosition;
+    private volatile bool seeking;
+
     private readonly HashSet<string> loadedSubtitleFiles = new();
+
+    internal MpvOpenGlView? Renderer => renderer;
 
     public MpvVideoPlayer()
     {
@@ -184,6 +190,10 @@ public partial class MpvVideoPlayer : UserControl
         {
             videoRenderer.RenderContextReady -= OnRenderContextReady;
             var context = videoRenderer.MpvContext;
+            context.TimePos.Changed -= OnTimeChanged;
+            context.Seeking.Changed -= OnSeekingChanged;
+            context.Duration.Changed -= OnDurationChanged;
+            context.Seekable.Changed -= OnSeekableChanged;
             context.StartFile -= OnStartFile;
             context.FileLoaded -= OnFileLoaded;
             context.EndFile -= OnEndFile;
@@ -255,7 +265,15 @@ public partial class MpvVideoPlayer : UserControl
         // MPV's default render timing can block Avalonia's compositor for a video
         // frame interval. Let MPV schedule rendering without that blocking wait.
         context.SetPropertyDouble("video-timing-offset", 0);
+
+        // Give local playback more headroom for short disk stalls.
+        context.SetPropertyDouble("demuxer-readahead-secs", 10);
+
         videoRenderer.RenderContextReady += OnRenderContextReady;
+        context.TimePos.Changed += OnTimeChanged;
+        context.Seeking.Changed += OnSeekingChanged;
+        context.Duration.Changed += OnDurationChanged;
+        context.Seekable.Changed += OnSeekableChanged;
         context.StartFile += OnStartFile;
         context.FileLoaded += OnFileLoaded;
         context.EndFile += OnEndFile;
@@ -297,7 +315,7 @@ public partial class MpvVideoPlayer : UserControl
                 return;
             }
 
-            if (!HasMedia || context.IdleActive.Get() == true)
+            if (!HasMedia)
             {
                 return;
             }
@@ -309,7 +327,11 @@ public partial class MpvVideoPlayer : UserControl
                 return;
             }
 
-            UpdatePosition(context);
+            var position = Volatile.Read(ref observedPosition);
+            if (!seeking && position != Position)
+            {
+                PublishPosition(position);
+            }
         }
         catch (MpvException error) when (error.Code == (int)MpvError.PropertyUnavailable)
         {
@@ -361,14 +383,41 @@ public partial class MpvVideoPlayer : UserControl
         }
     }
 
-    private void UpdatePosition(MpvContext context)
+    // MPV can send position updates at frame rate. Keep only the latest sample
+    // and let the UI timer publish it without a synchronous round trip to MPV.
+    private void OnTimeChanged(object? sender, MpvValueChangedEventArgs<double, double> e)
     {
-        Duration = ReadDuration(context);
-        CanSeek = context.Seekable.Get() == true;
-        if (context.Seeking.Get() != true)
+        if (e.NewValue is double position && position >= 0)
         {
-            PublishPosition(context.TimePos.Get() ?? 0);
+            Volatile.Write(ref observedPosition, position);
         }
+    }
+
+    private void OnSeekingChanged(object? sender, MpvValueChangedEventArgs<bool, bool> e)
+    {
+        seeking = e.NewValue == true;
+    }
+
+    private void OnDurationChanged(object? sender, MpvValueChangedEventArgs<double, double> e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (HasMedia && e.NewValue > 0)
+            {
+                Duration = e.NewValue;
+            }
+        });
+    }
+
+    private void OnSeekableChanged(object? sender, MpvValueChangedEventArgs<bool, bool> e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (HasMedia)
+            {
+                CanSeek = e.NewValue == true;
+            }
+        });
     }
 
     private void PublishPosition(double position)
@@ -382,18 +431,6 @@ public partial class MpvVideoPlayer : UserControl
         finally
         {
             updatingPosition = false;
-        }
-    }
-
-    private static double? ReadDuration(MpvContext context)
-    {
-        try
-        {
-            return context.Duration.Get();
-        }
-        catch (MpvException error) when (error.Code == (int)MpvError.PropertyUnavailable)
-        {
-            return null;
         }
     }
 
@@ -416,6 +453,12 @@ public partial class MpvVideoPlayer : UserControl
 
             HasMedia = true;
             Status = null;
+            // The first property notifications can precede FileLoaded.
+            RunPlaybackAction(player =>
+            {
+                Duration = player.Duration.Get();
+                CanSeek = player.Seekable.Get() == true;
+            });
             RunPlaybackAction(ApplyVideoTrack);
             RunPlaybackAction(ApplyAudioTrack);
             RunPlaybackAction(LoadExternalSubtitles);
@@ -461,6 +504,8 @@ public partial class MpvVideoPlayer : UserControl
         CanSeek = false;
         Duration = null;
         requestedSeek = null;
+        Volatile.Write(ref observedPosition, 0);
+        seeking = false;
         PublishPosition(0);
         Tracks = Array.Empty<MpvTrack>();
     }

@@ -18,5 +18,5 @@
             <pages:TransitionPageView />
         </DataTemplate>
     </Window.DataTemplates>
-    <controls:QueueContentHost Presentation="{Binding}" />
+    <controls:QueueContentHost x:Name="ContentHost" Presentation="{Binding}" />
 </Window>
