@@ -3,14 +3,34 @@
         xmlns:design="using:Tsukasa.Design"
         Design.DataContext="{x:Static design:DesignData.Presentation}"
         xmlns:local="using:Tsukasa"
+        xmlns:vm="using:Tsukasa.ViewModels"
+        xmlns:pages="using:Tsukasa.Views.Presenter"
         xmlns:models="using:Tsukasa.Models"
         xmlns:behaviors="using:Tsukasa.Behaviors"
         x:Class="Tsukasa.Views.PresenterWindow"
         x:DataType="local:PresentationContext"
         Title="Tsukasa - Presenter Window" Width="1300" Height="600" Opened="Window_Opened"
         Background="{DynamicResource BackgroundColor}">
+    <Window.Styles>
+        <Style Selector="Button.playback">
+            <Setter Property="Theme" Value="{StaticResource LinkButton}" />
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </Window.Styles>
     <Window.DataTemplates>
-        <local:ViewLocator ViewNamespace="Tsukasa.Views.Presenter" />
+        <DataTemplate DataType="{x:Type vm:QueueSetupPageViewModel}">
+            <pages:QueueSetupPageView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:TransitionPageViewModel}">
+            <pages:TransitionPageView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:VideoPageViewModel}">
+            <pages:VideoPageView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type models:TrackChoice}">
             <TextBlock Text="{Binding Label}" />
         </DataTemplate>
@@ -18,13 +38,17 @@
     <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
         <Panel Background="{DynamicResource SecondaryColor}" HorizontalAlignment="Stretch">
             <DockPanel Margin="10,5" HorizontalAlignment="Stretch">
-                <Button DockPanel.Dock="Left" x:Name="DownloadMpvButton" Margin="0,0,10,0" Click="DownloadMpvClicked"
-                        Background="{DynamicResource AccentColor}" Foreground="{DynamicResource PrimaryTextColorOverAccent}">Download MPV</Button>
+                <Button DockPanel.Dock="Left" Classes="controlcolored" Margin="0,0,10,0"
+                        IsVisible="{Binding ShowMpvDownload}" Command="{Binding DownloadMpvCommand}"
+                        Content="{Binding DownloadMpvLabel}" />
                 <Button DockPanel.Dock="Left" Click="ContentFullscreenClicked">Toggle content window fullscreen</Button>
                 <Button DockPanel.Dock="Left" Margin="10,0,0,0" Click="ArrangeWindowsClicked">Arrange windows</Button>
-                <Button DockPanel.Dock="Right" x:Name="ImportButton" IsEnabled="False" Click="ImportAniPointClicked">Import AniPoint ballot...</Button>
+                <Button DockPanel.Dock="Right" Command="{Binding ImportBallotCommand}"
+                        CommandParameter="{Binding $parent[Window]}">Import AniPoint ballot...</Button>
                 <Button DockPanel.Dock="Right" Margin="0,0,10,0">Reset</Button>
-                <TextBlock DockPanel.Dock="Right" Margin="0,0,10,0" x:Name="BrowseError" IsVisible="False" Text="Testing" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="Bold" Foreground="Red" TextWrapping="Wrap" />
+                <TextBlock DockPanel.Dock="Right" Margin="0,0,10,0" Text="{Binding ErrorMessage}"
+                           IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="Bold" Foreground="Red" TextWrapping="Wrap" />
             </DockPanel>
         </Panel>
 

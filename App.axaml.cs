@@ -27,6 +27,13 @@ public partial class App : Application
             var presenterWindow = new PresenterWindow { DataContext = presentation };
             var contentWindow = new ContentWindow { DataContext = presentation };
             var previousContentState = WindowState.Normal;
+            var contentClosed = false;
+            contentWindow.Closed += ContentWindowClosed;
+
+            void ContentWindowClosed(object? sender, EventArgs e)
+            {
+                contentClosed = true;
+            }
 
             presenterWindow.ContentFullscreenRequested += (_, _) =>
             {
@@ -53,6 +60,15 @@ public partial class App : Application
                 if (primaryScreen == null)
                 {
                     return;
+                }
+
+                if (contentClosed)
+                {
+                    contentWindow = new ContentWindow { DataContext = presentation };
+                    contentWindow.Closed += ContentWindowClosed;
+                    contentClosed = false;
+                    previousContentState = WindowState.Normal;
+                    contentWindow.Show(presenterWindow);
                 }
 
                 ArrangeWindow(presenterWindow, primaryScreen, WindowState.Maximized);

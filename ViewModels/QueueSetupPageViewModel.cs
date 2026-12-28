@@ -1,5 +1,3 @@
-using CommunityToolkit.Mvvm.Input;
-
 namespace Tsukasa.ViewModels;
 
 public sealed partial class QueueSetupPageViewModel : ViewModelBase
@@ -10,13 +8,4 @@ public sealed partial class QueueSetupPageViewModel : ViewModelBase
     }
 
     public PresentationContext Presentation { get; }
-
-    [RelayCommand]
-    private void NextVideo()
-    {
-        if (Presentation.Queue.Count > 1)
-        {
-            Presentation.ShowContent(Presentation.Queue[1]);
-        }
-    }
 }

@@ -25,7 +25,7 @@ public sealed partial class VideoSettings : ObservableObject
     public partial int? SubtitleTrackId { get; set; }
 
     [ObservableProperty]
-    public partial int? SecondarySubtitleTrackId { get; set; } = Controls.MpvVideoPlayer.SubtitlesOff;
+    public partial int? SecondarySubtitleTrackId { get; set; } = MpvTrack.SubtitlesOff;
 
     [ObservableProperty]
     public partial IReadOnlyList<string> ExternalSubtitleFiles { get; internal set; } = Array.Empty<string>();

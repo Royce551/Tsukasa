@@ -3,16 +3,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Tsukasa.Controls;
 using Tsukasa.Models;
-using Avalonia.Media;
 using HanumanInstitute.LibMpv;
 
 namespace Tsukasa.Services;
 
-internal static class VideoMetadata
+internal sealed record VideoMetadata(string FilePath, TimeSpan Duration, IReadOnlyList<MpvTrack> Tracks)
 {
-    public static Task<Video> ReadAsync(string filePath, string? title, IImage? coverImage,
+    public static Task<VideoMetadata> ReadAsync(string filePath,
         CancellationToken cancellationToken)
     {
         var fullPath = Path.GetFullPath(filePath);
@@ -32,8 +30,7 @@ internal static class VideoMetadata
                 throw new InvalidDataException("The video file has no readable duration.");
             }
 
-            return new Video(fullPath, title ?? Path.GetFileNameWithoutExtension(fullPath),
-                TimeSpan.FromSeconds(seconds), coverImage, MpvTrackReader.Read(context));
+            return new VideoMetadata(fullPath, TimeSpan.FromSeconds(seconds), MpvTrackReader.Read(context));
         }, cancellationToken);
     }
 

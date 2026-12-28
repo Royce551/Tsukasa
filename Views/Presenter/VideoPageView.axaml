@@ -17,6 +17,8 @@
             </TextBlock>
             <Button x:Name="ImportVideoButton" Click="ImportVideoClicked" HorizontalAlignment="Left"
                     IsEnabled="{Binding !Video.IsImportingFile}">Import video file...</Button>
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap"
+                       IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <TextBlock x:Name="VideoImportError" IsVisible="False" TextWrapping="Wrap" />
         </StackPanel>
         <DockPanel x:Name="PlaybackBar" DockPanel.Dock="Bottom">
@@ -28,16 +30,12 @@
                     AutomationProperties.Name="Playback position" />
         </DockPanel>
         <DockPanel DockPanel.Dock="Bottom" LastChildFill="False" Margin="0,0,0,5">
-            <Button DockPanel.Dock="Left" Theme="{StaticResource LinkButton}"
-                    Width="22" Height="22" VerticalAlignment="Center"
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                    Command="{Binding PreviousVideoCommand}" Margin="0,0,0,0"
+            <Button DockPanel.Dock="Left" Classes="playback"
+                    Command="{Binding Presentation.PreviousVideoCommand}" Margin="0,0,0,0"
                     ToolTip.Tip="Previous video" AutomationProperties.Name="Previous video">
                 <PathIcon Data="{StaticResource PreviousIcon}" Width="16" Height="16" />
             </Button>
-            <Button DockPanel.Dock="Left" Theme="{StaticResource LinkButton}"
-                    Width="22" Height="22" VerticalAlignment="Center"
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            <Button DockPanel.Dock="Left" Classes="playback"
                     Command="{Binding TogglePauseCommand}" Margin="5,0,0,0" HotKeyManager.HotKey="Space"
                     ToolTip.Tip="Play / pause" AutomationProperties.Name="Play / pause">
                 <Grid>
@@ -47,33 +45,25 @@
                               IsVisible="{Binding IsPlaying}" />
                 </Grid>
             </Button>
-            <Button DockPanel.Dock="Left" Theme="{StaticResource LinkButton}"
-                    Width="22" Height="22" VerticalAlignment="Center"
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                    Command="{Binding NextVideoCommand}" Margin="5,0,0,0"
+            <Button DockPanel.Dock="Left" Classes="playback"
+                    Command="{Binding Presentation.NextVideoCommand}" Margin="5,0,0,0"
                     ToolTip.Tip="Next video" AutomationProperties.Name="Next video">
                 <PathIcon Data="{StaticResource NextIcon}" Width="16" Height="16" />
             </Button>
 
-            <Button DockPanel.Dock="Left" Theme="{StaticResource LinkButton}"
-                    Width="22" Height="22" VerticalAlignment="Center"
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            <Button DockPanel.Dock="Left" Classes="playback"
                     Command="{Binding SkipBackCommand}" Margin="10,0,0,0"
-                    ToolTip.Tip="Back 10 seconds" AutomationProperties.Name="Back 10 seconds">
-                <PathIcon Data="{StaticResource SkipBackIcon}" Width="16" Height="16" HotKeyManager.HotKey="Left"/>
+                    HotKeyManager.HotKey="Left" ToolTip.Tip="Back 10 seconds" AutomationProperties.Name="Back 10 seconds">
+                <PathIcon Data="{StaticResource SkipBackIcon}" Width="16" Height="16" />
             </Button>
-            <Button DockPanel.Dock="Left" Theme="{StaticResource LinkButton}"
-                    Width="22" Height="22" VerticalAlignment="Center"
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            <Button DockPanel.Dock="Left" Classes="playback"
                     Command="{Binding SkipForwardCommand}" Margin="5,0,0,0"
                     ToolTip.Tip="Forward 10 seconds" AutomationProperties.Name="Forward 10 seconds" HotKeyManager.HotKey="Right">
                 <PathIcon Data="{StaticResource SkipForwardIcon}" Width="16" Height="16" />
             </Button>
             <Slider DockPanel.Dock="Right" Width="100" Minimum="0" Maximum="100"
                     Value="{Binding Video.Settings.Volume, Mode=TwoWay}" AutomationProperties.Name="Volume" />
-            <Button DockPanel.Dock="Right" Theme="{StaticResource LinkButton}"
-                    Width="22" Height="22" VerticalAlignment="Center"
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+            <Button DockPanel.Dock="Right" Classes="playback"
                     Command="{Binding ToggleMuteCommand}" Margin="0"
                     ToolTip.Tip="Toggle mute" AutomationProperties.Name="Toggle mute">
                 <Grid>
@@ -100,7 +90,7 @@
                           SelectedValueBinding="{ReflectionBinding Id}"
                           SelectedValue="{Binding Video.Settings.SubtitleTrackId, Mode=TwoWay}" VerticalAlignment="Stretch"
                           AutomationProperties.Name="Primary subtitle track" />
-                <Button x:Name="LoadSubtitleButton" Click="LoadSubtitleClicked">Load subtitle file</Button>
+                <Button IsEnabled="{Binding !Video.IsImportingFile}" Click="LoadSubtitleClicked">Load subtitle file</Button>
                 <TextBlock x:Name="SubtitleError" IsVisible="False" MaxWidth="240" TextWrapping="Wrap" />
             </StackPanel>
 <!--            <StackPanel Spacing="4" VerticalAlignment="Stretch">

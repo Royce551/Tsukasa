@@ -29,7 +29,7 @@ public static class DesignData
         presentation.Queue.AddVideo(first);
         presentation.Queue.AddVideo(second);
         presentation.Queue.AddVideo(third);
-        presentation.ShowVideo(second);
+        presentation.ShowContent(second);
 
         var videoPage = (VideoPageViewModel)presentation.CurrentPage;
         videoPage.Position = TimeSpan.FromMinutes(8).TotalSeconds;

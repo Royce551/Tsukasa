@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Tsukasa.Controls;
 using Tsukasa.Services;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -16,7 +15,6 @@ namespace Tsukasa.Models;
 /// <summary>A video queue entry, optionally awaiting a media file after import.</summary>
 public sealed partial class Video : PresentationContent
 {
-    private string title;
     private IImage? coverImage;
     private IImage? bannerImage;
 
@@ -25,7 +23,7 @@ public sealed partial class Video : PresentationContent
         : base(duration)
     {
         FilePath = filePath;
-        this.title = title;
+        Title = title;
         this.coverImage = coverImage;
         Tracks = tracks;
         Transition = new Transition(this);
@@ -96,11 +94,8 @@ public sealed partial class Video : PresentationContent
         PlaybackFinished?.Invoke(this, EventArgs.Empty);
     }
 
-    public string Title
-    {
-        get => title;
-        set => SetProperty(ref title, value);
-    }
+    [ObservableProperty]
+    public partial string Title { get; set; }
 
     public IImage? CoverImage
     {
@@ -124,7 +119,7 @@ public sealed partial class Video : PresentationContent
         IsImportingFile = true;
         try
         {
-            var metadata = await VideoMetadata.ReadAsync(path, Title, CoverImage, cancellationToken);
+            var metadata = await VideoMetadata.ReadAsync(path, cancellationToken);
             if (!metadata.Tracks.Any(track => track.Type == "Video"))
             {
                 throw new InvalidDataException("The selected file does not contain a video track.");
@@ -135,7 +130,7 @@ public sealed partial class Video : PresentationContent
             Settings.VideoTrackId = null;
             Settings.AudioTrackId = null;
             Settings.SubtitleTrackId = null;
-            Settings.SecondarySubtitleTrackId = MpvVideoPlayer.SubtitlesOff;
+            Settings.SecondarySubtitleTrackId = MpvTrack.SubtitlesOff;
             Settings.ExternalSubtitleFiles = Array.Empty<string>();
             Tracks = metadata.Tracks;
             Duration = metadata.Duration;
@@ -163,12 +158,25 @@ public sealed partial class Video : PresentationContent
             return;
         }
 
-        var files = Settings.ExternalSubtitleFiles.Append(path).ToArray();
-        var result = await VideoMetadata.ReadSubtitleTracksAsync(FilePath, files);
-        // Prepare choices first so a bound selector can retain the imported track's ID.
-        Tracks = result.Tracks;
-        Settings.ExternalSubtitleFiles = files;
-        Settings.SubtitleTrackId = result.SelectedSubtitleId;
+        if (IsImportingFile)
+        {
+            throw new InvalidOperationException("Wait for the current file import to finish.");
+        }
+
+        IsImportingFile = true;
+        try
+        {
+            var files = Settings.ExternalSubtitleFiles.Append(path).ToArray();
+            var result = await VideoMetadata.ReadSubtitleTracksAsync(FilePath, files);
+            // Prepare choices first so a bound selector can retain the imported track's ID.
+            Tracks = result.Tracks;
+            Settings.ExternalSubtitleFiles = files;
+            Settings.SubtitleTrackId = result.SelectedSubtitleId;
+        }
+        finally
+        {
+            IsImportingFile = false;
+        }
     }
 
     [ObservableProperty]
@@ -184,7 +192,7 @@ public sealed partial class Video : PresentationContent
 
     [ObservableProperty]
     public partial IReadOnlyList<TrackChoice> SubtitleTracks { get; private set; } =
-        new[] { new TrackChoice(null, "Automatic"), new TrackChoice(MpvVideoPlayer.SubtitlesOff, "Off") };
+        new[] { new TrackChoice(null, "Automatic"), new TrackChoice(MpvTrack.SubtitlesOff, "Off") };
 
     partial void OnTracksChanged(IReadOnlyList<MpvTrack> value)
     {
@@ -214,7 +222,7 @@ public sealed partial class Video : PresentationContent
         var choices = new List<TrackChoice> { new(null, "Automatic") };
         if (type == "Subtitle")
         {
-            choices.Add(new TrackChoice(MpvVideoPlayer.SubtitlesOff, "Off"));
+            choices.Add(new TrackChoice(MpvTrack.SubtitlesOff, "Off"));
         }
 
         choices.AddRange(Tracks.Where(track => track.Type == type)

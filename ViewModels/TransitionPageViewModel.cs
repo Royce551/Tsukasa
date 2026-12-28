@@ -1,8 +1,8 @@
+using System;
 using System.Collections.Specialized;
 using System.Linq;
 using Tsukasa.Models;
 using Avalonia.Threading;
-using CommunityToolkit.Mvvm.Input;
 
 namespace Tsukasa.ViewModels;
 
@@ -20,7 +20,7 @@ public sealed partial class TransitionPageViewModel : ViewModelBase
             Stop();
             if (Presentation.CurrentPage == this)
             {
-                NextVideo();
+                Presentation.NextVideo();
             }
         };
     }
@@ -52,8 +52,11 @@ public sealed partial class TransitionPageViewModel : ViewModelBase
 
     public int TotalVideos => Presentation.Queue.OfType<Video>().Count();
 
+    internal DateTimeOffset StartedAt { get; private set; }
+
     internal void Start()
     {
+        StartedAt = DateTimeOffset.Now;
         if (Avalonia.Controls.Design.IsDesignMode)
         {
             return;
@@ -73,25 +76,5 @@ public sealed partial class TransitionPageViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(VideoPosition));
         OnPropertyChanged(nameof(TotalVideos));
-    }
-
-    [RelayCommand]
-    private void PreviousVideo()
-    {
-        var index = Presentation.Queue.IndexOf(Transition);
-        if (index > 0)
-        {
-            Presentation.ShowContent(Presentation.Queue[index - 1]);
-        }
-    }
-
-    [RelayCommand]
-    private void NextVideo()
-    {
-        var index = Presentation.Queue.IndexOf(Transition);
-        if (index >= 0 && index + 1 < Presentation.Queue.Count)
-        {
-            Presentation.ShowContent(Presentation.Queue[index + 1]);
-        }
     }
 }

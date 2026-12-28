@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Tsukasa.Models;
 using Avalonia;
 using Avalonia.Data;
 
@@ -7,7 +8,7 @@ namespace Tsukasa.Controls;
 
 public partial class MpvVideoPlayer
 {
-    public const int SubtitlesOff = 0;
+    public const int SubtitlesOff = MpvTrack.SubtitlesOff;
 
     // The generator's attribute cannot express an empty-list default, and overriding
     // metadata on the original owner is rejected. Keep this registration explicit.
@@ -86,5 +87,3 @@ public partial class MpvVideoPlayer
         return double.IsFinite(value) && value >= 0;
     }
 }
-
-public sealed record MpvTrack(int Id, string Type, string Label, bool IsSelected);

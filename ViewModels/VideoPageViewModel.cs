@@ -24,7 +24,7 @@ public partial class VideoPageViewModel : ViewModelBase, IDisposable
         {
             if (Presentation.CurrentPage == this)
             {
-                NextVideoCommand.Execute(null);
+                Presentation.NextVideo();
             }
         });
     }
@@ -88,9 +88,6 @@ public partial class VideoPageViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial ICommand? PlayCommand { get; set; }
 
-    [ObservableProperty]
-    public partial ICommand? StopCommand { get; set; }
-
     [RelayCommand]
     private void TogglePause()
     {
@@ -120,28 +117,5 @@ public partial class VideoPageViewModel : ViewModelBase, IDisposable
     private void SkipForward()
     {
         Position = Math.Min(Duration ?? double.MaxValue, Position + 10);
-    }
-
-    [RelayCommand]
-    private void PreviousVideo()
-    {
-        for (var index = Presentation.Queue.IndexOf(Video) - 1; index >= 0; index--)
-        {
-            if (Presentation.Queue[index] is Tsukasa.Models.Video or QueueSetup)
-            {
-                Presentation.ShowContent(Presentation.Queue[index]);
-                return;
-            }
-        }
-    }
-
-    [RelayCommand]
-    private void NextVideo()
-    {
-        var index = Presentation.Queue.IndexOf(Video);
-        if (index >= 0 && index + 1 < Presentation.Queue.Count)
-        {
-            Presentation.ShowContent(Presentation.Queue[index + 1]);
-        }
     }
 }

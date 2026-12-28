@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
+using HanumanInstitute.LibMpv;
 
 namespace Tsukasa.Services;
 
@@ -13,9 +14,30 @@ internal static class MpvInstaller
 {
     private const string Version = "0.42.0";
     private const string WindowsLibraryName = "libmpv-2.dll";
-    private static readonly HttpClient httpClient = new() { Timeout = TimeSpan.FromMinutes(15) };
+    public static bool CanDownload => OperatingSystem.IsWindows() &&
+        RuntimeInformation.ProcessArchitecture is Architecture.X64 or Architecture.Arm64;
 
-    public static bool IsInstalled()
+    public static string? GetInstalledVersion()
+    {
+        // A missing DLL must not initialize the wrapper before the first download.
+        if (!CanLoadLibrary())
+        {
+            return null;
+        }
+
+        try
+        {
+            using var context = new MpvContext();
+            return context.MpvVersion.Get();
+        }
+        catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException
+                                      or BadImageFormatException or MpvException)
+        {
+            return null;
+        }
+    }
+
+    private static bool CanLoadLibrary()
     {
         string libraryName;
         if (OperatingSystem.IsWindows())
@@ -40,8 +62,6 @@ internal static class MpvInstaller
 
         try
         {
-            // Do not initialize the managed wrapper until installation succeeds;
-            // a failed native load can leave its static loader unusable until restart.
             return NativeLibrary.TryGetExport(handle, "mpv_client_api_version", out _);
         }
         finally
@@ -50,7 +70,7 @@ internal static class MpvInstaller
         }
     }
 
-    public static async Task InstallAsync(CancellationToken cancellationToken)
+    public static async Task<string> InstallAsync(HttpClient httpClient, CancellationToken cancellationToken)
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -82,14 +102,12 @@ internal static class MpvInstaller
         try
         {
             var archivePath = Path.Combine(stagingDirectory, archiveName);
-            await DownloadArchiveAsync(downloadUrl, archivePath, cancellationToken);
+            await DownloadArchiveAsync(httpClient, downloadUrl, archivePath, cancellationToken);
             await VerifyArchiveAsync(archivePath, expectedHash, cancellationToken);
             await Task.Run(() => InstallArchive(archivePath, stagingDirectory, cancellationToken), cancellationToken);
 
-            if (!IsInstalled())
-            {
-                throw new InvalidDataException("The downloaded MPV library could not be loaded.");
-            }
+            return GetInstalledVersion()
+                ?? throw new InvalidDataException("The downloaded MPV library could not be loaded.");
         }
         finally
         {
@@ -97,13 +115,16 @@ internal static class MpvInstaller
         }
     }
 
-    private static async Task DownloadArchiveAsync(string url, string archivePath, CancellationToken cancellationToken)
+    private static async Task DownloadArchiveAsync(HttpClient httpClient, string url, string archivePath, CancellationToken cancellationToken)
     {
-        using var response = await httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        // ResponseHeadersRead ends HttpClient's timeout before the body is copied.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromMinutes(15));
+        using var response = await httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         response.EnsureSuccessStatusCode();
-        await using var source = await response.Content.ReadAsStreamAsync(cancellationToken);
+        await using var source = await response.Content.ReadAsStreamAsync(timeout.Token);
         await using var destination = File.Create(archivePath);
-        await source.CopyToAsync(destination, cancellationToken);
+        await source.CopyToAsync(destination, timeout.Token);
     }
 
     private static async Task VerifyArchiveAsync(string archivePath, string expectedHash, CancellationToken cancellationToken)

@@ -12,17 +12,19 @@ using System.Threading.Tasks;
 using Tsukasa.Models;
 using Tsukasa.Services;
 using Tsukasa.ViewModels;
+using Tsukasa.Views.Dialogs;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
-using HanumanInstitute.LibMpv;
+using CommunityToolkit.Mvvm.Input;
 
 namespace Tsukasa;
 
 /// <summary>Shared session state used by both window roles.</summary>
 public sealed partial class PresentationContext : ObservableObject
 {
-    private static readonly HttpClient importHttpClient = new();
+    private static readonly HttpClient httpClient = new();
     private bool isReorderingQueue;
     private PresentationContent? contentBeforeReorder;
     private readonly Dictionary<Video, VideoPageViewModel> videoPages = new();
@@ -30,12 +32,21 @@ public sealed partial class PresentationContext : ObservableObject
 
     static PresentationContext()
     {
-        importHttpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"Tsukasa/{Assembly.GetEntryAssembly()!.GetName().Version}");
+        httpClient.DefaultRequestHeaders.UserAgent.ParseAdd($"Tsukasa/{Assembly.GetEntryAssembly()!.GetName().Version}");
     }
 
     public PresentationContext()
     {
-        CurrentPage = new QueueSetupPageViewModel(this);
+        if (!Avalonia.Controls.Design.IsDesignMode)
+        {
+            MpvVersion = MpvInstaller.GetInstalledVersion();
+        }
+
+        if (!IsMpvInstalled && !MpvInstaller.CanDownload)
+        {
+            ErrorMessage = "Install libmpv for your system and restart Tsukasa to import a ballot.";
+        }
+
         Queue.CollectionChanged += OnQueueChanged;
         CurrentContent = Queue.Setup;
     }
@@ -45,25 +56,71 @@ public sealed partial class PresentationContext : ObservableObject
         get
         {
             var appVersion = typeof(App).Assembly.GetName().Version!.ToString(3);
-            var mpvVersion = "MPV not installed";
-            // Avoid initializing the native loader before MPV has been downloaded.
-            if (!Avalonia.Controls.Design.IsDesignMode && MpvInstaller.IsInstalled())
-            {
-                using var context = new MpvContext();
-                mpvVersion = context.MpvVersion.Get();
-            }
-
             return string.Join(Environment.NewLine,
                 $"Tsukasa {appVersion}",
                 RuntimeInformation.FrameworkDescription,
                 RuntimeInformation.OSDescription,
-                mpvVersion);
+                MpvVersion ?? "MPV not installed");
         }
     }
 
-    public void RefreshVersionInformation()
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VersionInformation))]
+    [NotifyPropertyChangedFor(nameof(IsMpvInstalled))]
+    [NotifyPropertyChangedFor(nameof(ShowMpvDownload))]
+    [NotifyCanExecuteChangedFor(nameof(ImportBallotCommand))]
+    private partial string? MpvVersion { get; set; }
+
+    public bool IsMpvInstalled => MpvVersion is not null;
+
+    public bool ShowMpvDownload => !IsMpvInstalled && MpvInstaller.CanDownload;
+
+    [ObservableProperty]
+    public partial string DownloadMpvLabel { get; private set; } = "Download MPV";
+
+    [ObservableProperty]
+    public partial string? ErrorMessage { get; set; }
+
+    [RelayCommand]
+    private async Task DownloadMpvAsync(CancellationToken cancellationToken)
     {
-        OnPropertyChanged(nameof(VersionInformation));
+        ErrorMessage = null;
+        DownloadMpvLabel = "Downloading MPV...";
+        try
+        {
+            MpvVersion = await MpvInstaller.InstallAsync(httpClient, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The presenter cancels the download when it closes.
+        }
+        catch (Exception error)
+        {
+            ErrorMessage = $"Could not install MPV. {error.Message}";
+        }
+        finally
+        {
+            DownloadMpvLabel = "Download MPV";
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(IsMpvInstalled))]
+    private async Task ImportBallotAsync(Window owner)
+    {
+        ErrorMessage = null;
+        try
+        {
+            var dialog = new BallotInputDialog();
+            var json = await dialog.ShowDialog<string?>(owner);
+            if (!string.IsNullOrWhiteSpace(json))
+            {
+                await ImportAniPointAsync(json);
+            }
+        }
+        catch (Exception error)
+        {
+            ErrorMessage = $"Could not import AniPoint file. {error.Message}";
+        }
     }
 
     public PresentationQueue Queue { get; } = new();
@@ -82,7 +139,7 @@ public sealed partial class PresentationContext : ObservableObject
     public partial bool IsDeleteMode { get; set; }
 
     [ObservableProperty]
-    public partial ViewModelBase CurrentPage { get; private set; }
+    public partial ViewModelBase CurrentPage { get; private set; } = null!;
 
     [ObservableProperty]
     public partial PresentationContent? CurrentContent { get; set; }
@@ -158,19 +215,26 @@ public sealed partial class PresentationContext : ObservableObject
         Queue.BeginReorder();
     }
 
-    internal void CompleteQueueReorder()
+    internal bool CompleteQueueReorder()
     {
+        bool changed;
         try
         {
-            Queue.CompleteReorder();
+            changed = Queue.CompleteReorder();
         }
         finally
         {
             CurrentContent = contentBeforeReorder;
             contentBeforeReorder = null;
             isReorderingQueue = false;
+        }
+
+        if (changed)
+        {
             UpdateSchedule();
         }
+
+        return changed;
     }
 
     private void OnQueueChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -196,12 +260,9 @@ public sealed partial class PresentationContext : ObservableObject
             return;
         }
 
-        if (CurrentContent != null && e.OldItems?.Contains(CurrentContent) == true && !Queue.Contains(CurrentContent))
-        {
-            CurrentContent = Queue.Setup;
-        }
-
-        if (e.Action == NotifyCollectionChangedAction.Reset)
+        var currentRemoved = CurrentContent is not null && e.OldItems?.Contains(CurrentContent) == true &&
+            !Queue.Contains(CurrentContent);
+        if (currentRemoved || e.Action == NotifyCollectionChangedAction.Reset)
         {
             CurrentContent = Queue.Setup;
         }
@@ -216,58 +277,16 @@ public sealed partial class PresentationContext : ObservableObject
 
     internal void UpdateSchedule(DateTimeOffset now)
     {
-        var currentIndex = CurrentContent == null ? -1 : Queue.IndexOf(CurrentContent);
-        var cursor = now;
-        var isEstimated = false;
-        for (var index = 0; index < Queue.Count; index++)
-        {
-            var content = Queue[index];
-            if (content is QueueSetup)
-            {
-                content.UpdateSchedule(null, null, false);
-                continue;
-            }
-
-            if (index < currentIndex)
-            {
-                // Earlier entries no longer contribute to the remaining playback schedule.
-                content.UpdateSchedule(null, null, false);
-                continue;
-            }
-
-            var start = cursor;
-            var seconds = content.Duration.TotalSeconds;
-            if (content is Video video)
-            {
-                var position = 0d;
-                if (index == currentIndex && CurrentPage is VideoPageViewModel page)
-                {
-                    seconds = page.Duration ?? seconds;
-                    position = Math.Clamp(page.Position, 0, seconds);
-                }
-
-                var speed = video.Settings.PlaybackSpeed;
-                cursor += TimeSpan.FromSeconds((seconds - position) / speed);
-                start -= TimeSpan.FromSeconds(position / speed);
-                isEstimated |= video.IsDurationEstimated;
-            }
-            else
-            {
-                cursor += content.Duration;
-            }
-
-            // An estimated length also makes all subsequent queue times estimates.
-            content.UpdateSchedule(start, cursor, isEstimated);
-        }
-
-        ExpectedFinishTime = Queue.Count == 1 ? null : cursor;
-        IsExpectedFinishTimeEstimated = isEstimated;
+        (ExpectedFinishTime, IsExpectedFinishTimeEstimated) =
+            PresentationSchedule.Calculate(Queue, CurrentContent, CurrentPage, now);
     }
 
     public async Task<Video> AddVideoAsync(string filePath, string? title = null,
         IImage? coverImage = null, CancellationToken cancellationToken = default)
     {
-        var video = await VideoMetadata.ReadAsync(filePath, title, coverImage, cancellationToken);
+        var metadata = await VideoMetadata.ReadAsync(filePath, cancellationToken);
+        var video = new Video(metadata.FilePath, title ?? Path.GetFileNameWithoutExtension(metadata.FilePath),
+            metadata.Duration, coverImage, metadata.Tracks);
         await Dispatcher.UIThread.InvokeAsync(() => Queue.AddVideo(video));
         return video;
     }
@@ -287,7 +306,7 @@ public sealed partial class PresentationContext : ObservableObject
     public async Task ImportAniPointAsync(string json, CancellationToken cancellationToken = default)
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
-        var importer = new AniPointImporter(importHttpClient);
+        var importer = new AniPointImporter(httpClient);
         var imported = await importer.ReadAsync(stream, cancellationToken);
         // Replace the queue only after the entire import succeeds. Failed imports
         // leave the current presentation and selection intact.
@@ -296,17 +315,32 @@ public sealed partial class PresentationContext : ObservableObject
             cancellationToken.ThrowIfCancellationRequested();
             Title = imported.Title;
             Number = imported.Number;
-            Queue.Clear();
-            foreach (var item in imported.Content)
-            {
-                Queue.Add(item);
-            }
+            Queue.ReplaceContent(imported.Content);
         });
     }
 
-    public void ShowVideo(Video video)
+    [RelayCommand]
+    public void NextVideo()
     {
-        ShowContent(video);
+        var index = Queue.IndexOf(CurrentContent ?? Queue.Setup);
+        if (index >= 0 && index + 1 < Queue.Count)
+        {
+            ShowContent(Queue[index + 1]);
+        }
+    }
+
+    [RelayCommand]
+    private void PreviousVideo()
+    {
+        // Back skips the current video's own transition.
+        for (var index = Queue.IndexOf(CurrentContent ?? Queue.Setup) - 1; index >= 0; index--)
+        {
+            if (Queue[index] is Video or QueueSetup)
+            {
+                ShowContent(Queue[index]);
+                return;
+            }
+        }
     }
 
     public void ShowContent(PresentationContent content)

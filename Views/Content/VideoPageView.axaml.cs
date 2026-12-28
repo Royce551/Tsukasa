@@ -26,18 +26,13 @@ public partial class VideoPageView : UserControl
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (subscribedPlayer != null)
-        {
-            subscribedPlayer.PropertyChanged -= OnPlaybackPropertyChanged;
-            subscribedPlayer.PlaybackFinished -= OnPlaybackFinished;
-        }
+        UnsubscribePlayer();
 
         // A rapid return can already have a new view for this page. The outgoing view
         // must not clear that new player's commands or publish its own teardown state.
         if (DataContext is VideoPageViewModel page && ReferenceEquals(page.PlayCommand, Player.PlayCommand))
         {
             page.PlayCommand = null;
-            page.StopCommand = null;
             page.HasMedia = false;
             page.CanSeek = false;
             page.Status = null;
@@ -46,14 +41,20 @@ public partial class VideoPageView : UserControl
         base.OnDetachedFromVisualTree(e);
     }
 
-    private void InitializeComponentState()
+    private void UnsubscribePlayer()
     {
-        // HotAvalonia reruns this after replacing the XAML tree, without rerunning the constructor.
         if (subscribedPlayer != null)
         {
             subscribedPlayer.PropertyChanged -= OnPlaybackPropertyChanged;
             subscribedPlayer.PlaybackFinished -= OnPlaybackFinished;
+            subscribedPlayer = null;
         }
+    }
+
+    private void InitializeComponentState()
+    {
+        // HotAvalonia reruns this after replacing the XAML tree, without rerunning the constructor.
+        UnsubscribePlayer();
 
         subscribedPlayer = Player;
         subscribedPlayer.PropertyChanged += OnPlaybackPropertyChanged;
@@ -96,7 +97,6 @@ public partial class VideoPageView : UserControl
                 page.Video.Tracks = Player.Tracks;
             }
             page.PlayCommand = Player.PlayCommand;
-            page.StopCommand = Player.StopCommand;
         }
     }
 }

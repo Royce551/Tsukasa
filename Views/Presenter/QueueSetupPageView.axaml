@@ -18,15 +18,13 @@
                 <TextBlock Text="{Binding Presentation.ExpectedFinishTime, StringFormat='{}{0:t}'}"/>
                 <TextBlock Text=" (estimated)" IsVisible="{Binding Presentation.IsExpectedFinishTimeEstimated}"/>
             </StackPanel>
-            <Button Content="Start presentation" Command="{Binding NextVideoCommand}" HorizontalAlignment="Center"/>
+            <Button Content="Start presentation" Command="{Binding Presentation.NextVideoCommand}" HorizontalAlignment="Center"/>
         </StackPanel>
         <TextBlock VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="5" Foreground="{DynamicResource SecondaryTextColor}" TextAlignment="Right" FontSize="10" Text="{Binding Presentation.VersionInformation}"/>
         <DockPanel Margin="10,5" LastChildFill="False">
             <DockPanel DockPanel.Dock="Bottom" LastChildFill="False" Height="25" Margin="0,0,0,30">
-                <Button DockPanel.Dock="Left" Theme="{StaticResource LinkButton}" Margin="54,0,0,0"
-                        Width="22" Height="22" VerticalAlignment="Center"
-                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                        Command="{Binding NextVideoCommand}"
+                <Button DockPanel.Dock="Left" Classes="playback" Margin="54,0,0,0"
+                        Command="{Binding Presentation.NextVideoCommand}"
                         ToolTip.Tip="Next video" AutomationProperties.Name="Next video">
                     <PathIcon Data="{StaticResource NextIcon}" Width="16" Height="16" />
                 </Button>

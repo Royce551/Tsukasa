@@ -1,9 +1,6 @@
 using System;
 using System.Linq;
-using System.Threading;
 using Tsukasa.Models;
-using Tsukasa.Services;
-using Tsukasa.Views.Dialogs;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -17,14 +14,10 @@ namespace Tsukasa.Views;
 public partial class PresenterWindow : Window
 {
     private readonly DispatcherTimer scheduleTimer;
-    private readonly CancellationTokenSource downloadCancellation = new();
-    private bool isMpvInstalled;
 
     public PresenterWindow()
     {
         InitializeComponent();
-        isMpvInstalled = MpvInstaller.IsInstalled();
-        UpdateMpvButtons();
         scheduleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         scheduleTimer.Tick += UpdateSchedule;
         Opened += (_, _) =>
@@ -40,45 +33,11 @@ public partial class PresenterWindow : Window
         Closed += (_, _) =>
         {
             scheduleTimer.Stop();
-            downloadCancellation.Cancel();
-        };
-    }
-
-    private void UpdateMpvButtons()
-    {
-        DownloadMpvButton.IsVisible = !isMpvInstalled;
-        ImportButton.IsEnabled = isMpvInstalled;
-    }
-
-    private async void DownloadMpvClicked(object? sender, RoutedEventArgs e)
-    {
-        DownloadMpvButton.IsEnabled = false;
-        DownloadMpvButton.Content = "Downloading MPV...";
-        BrowseError.IsVisible = false;
-        try
-        {
-            await MpvInstaller.InstallAsync(downloadCancellation.Token);
-            isMpvInstalled = true;
             if (DataContext is PresentationContext presentation)
             {
-                presentation.RefreshVersionInformation();
+                presentation.DownloadMpvCommand.Cancel();
             }
-        }
-        catch (OperationCanceledException) when (downloadCancellation.IsCancellationRequested)
-        {
-            // Closing the presenter cancels its download without displaying an error.
-        }
-        catch (Exception error)
-        {
-            BrowseError.Text = $"Could not install MPV. {error.Message}";
-            BrowseError.IsVisible = true;
-        }
-        finally
-        {
-            DownloadMpvButton.Content = "Download MPV";
-            DownloadMpvButton.IsEnabled = true;
-            UpdateMpvButtons();
-        }
+        };
     }
 
     private void UpdateSchedule(object? sender, EventArgs e)
@@ -189,47 +148,14 @@ public partial class PresenterWindow : Window
             return;
         }
 
-        BrowseError.IsVisible = false;
+        presentation.ErrorMessage = null;
         try
         {
             await presentation.AssignVideoFileAsync(video, path);
         }
         catch (Exception error)
         {
-            BrowseError.Text = $"Could not import video file. {error.Message}";
-            BrowseError.IsVisible = true;
-        }
-    }
-
-    private async void ImportAniPointClicked(object? sender, RoutedEventArgs e)
-    {
-        if (!isMpvInstalled || DataContext is not PresentationContext presentation)
-        {
-            return;
-        }
-
-        ImportButton.IsEnabled = false;
-        BrowseError.IsVisible = false;
-        try
-        {
-            var dialog = new TextInputDialog("Paste the AniPoint JSON:");
-            var json = await dialog.ShowDialog<string?>(this);
-            if (string.IsNullOrWhiteSpace(json))
-            {
-                return;
-            }
-
-            await presentation.ImportAniPointAsync(json);
-        }
-        catch (Exception error)
-        {
-            // Dialog and import failures must be surfaced at this async UI boundary.
-            BrowseError.Text = $"Could not import AniPoint file. {error.Message}";
-            BrowseError.IsVisible = true;
-        }
-        finally
-        {
-            UpdateMpvButtons();
+            presentation.ErrorMessage = $"Could not import video file. {error.Message}";
         }
     }
 

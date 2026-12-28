@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
+using System.Collections.Specialized;
+using System.ComponentModel;
 
 namespace Tsukasa.Models;
 
@@ -8,6 +10,8 @@ namespace Tsukasa.Models;
 public sealed class PresentationQueue : ObservableCollection<PresentationContent>
 {
     private bool isReordering;
+    private Video? movedVideo;
+
     public PresentationQueue()
     {
         base.InsertItem(0, Setup);
@@ -17,27 +21,42 @@ public sealed class PresentationQueue : ObservableCollection<PresentationContent
 
     internal void BeginReorder() => isReordering = true;
 
-    internal void CompleteReorder()
+    internal bool CompleteReorder()
     {
-        try
+        isReordering = false;
+        var video = movedVideo;
+        movedVideo = null;
+        if (video is null)
         {
-            // The drag behavior moves just the video. Restore its transition
-            // without changing the video order chosen by the user.
-            foreach (var video in this.OfType<Video>().ToArray())
-            {
-                var videoIndex = IndexOf(video);
-                var transitionIndex = IndexOf(video.Transition);
-                var destination = transitionIndex < videoIndex ? videoIndex - 1 : videoIndex;
-                if (transitionIndex != destination)
-                {
-                    base.MoveItem(transitionIndex, destination);
-                }
-            }
+            return false;
         }
-        finally
+
+        // A drag removes and reinserts just one video. Only its transition needs moving.
+        var videoIndex = IndexOf(video);
+        var transitionIndex = IndexOf(video.Transition);
+        var destination = transitionIndex < videoIndex ? videoIndex - 1 : videoIndex;
+        if (transitionIndex != destination)
         {
-            isReordering = false;
+            base.MoveItem(transitionIndex, destination);
         }
+
+        return true;
+    }
+
+    internal void ReplaceContent(IReadOnlyList<PresentationContent> content)
+    {
+        // Publish the completed ballot once, keeping setup at index zero.
+        CheckReentrancy();
+        Items.Clear();
+        Items.Add(Setup);
+        foreach (var item in content)
+        {
+            Items.Add(item);
+        }
+
+        OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));
+        OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
+        OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
     }
 
     public void AddVideo(Video video)
@@ -77,8 +96,9 @@ public sealed class PresentationQueue : ObservableCollection<PresentationContent
 
     protected override void InsertItem(int index, PresentationContent item)
     {
-        if (isReordering && item is Video)
+        if (isReordering && item is Video video)
         {
+            movedVideo = video;
             index = Math.Max(1, index);
         }
 
@@ -129,6 +149,11 @@ public sealed class PresentationQueue : ObservableCollection<PresentationContent
 
         var video = this[oldIndex] is Transition transition ? transition.Video : (Video)this[oldIndex];
         var target = this[newIndex] is Transition targetTransition ? targetTransition.Video : (Video)this[newIndex];
+        if (isReordering)
+        {
+            movedVideo = video;
+        }
+
         MoveVideo(video, target, newIndex > oldIndex);
     }
 

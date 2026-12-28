@@ -3,13 +3,20 @@
         xmlns:design="using:Tsukasa.Design"
         Design.DataContext="{x:Static design:DesignData.Presentation}"
         xmlns:local="using:Tsukasa"
+        xmlns:vm="using:Tsukasa.ViewModels"
+        xmlns:pages="using:Tsukasa.Views.Content"
         xmlns:controls="using:Tsukasa.Controls"
         x:Class="Tsukasa.Views.ContentWindow"
         x:DataType="local:PresentationContext"
         Title="Tsukasa - Content Window" Width="900" Height="600"
         Background="{DynamicResource BackgroundColor}">
     <Window.DataTemplates>
-        <local:ViewLocator ViewNamespace="Tsukasa.Views.Content" />
+        <DataTemplate DataType="{x:Type vm:QueueSetupPageViewModel}">
+            <pages:QueueSetupPageView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:TransitionPageViewModel}">
+            <pages:TransitionPageView />
+        </DataTemplate>
     </Window.DataTemplates>
     <controls:QueueContentHost Presentation="{Binding}" />
 </Window>

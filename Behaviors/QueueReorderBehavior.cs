@@ -78,7 +78,11 @@ public sealed class QueueReorderBehavior : Behavior<ListBox>
         {
             try
             {
-                context.CompleteQueueReorder();
+                if (!context.CompleteQueueReorder())
+                {
+                    return;
+                }
+
                 // Settle the new row positions before automatic scrolling can
                 // anchor to a selected container's position from before the drop.
                 AssociatedObject!.UpdateLayout();

@@ -56,7 +56,6 @@ public partial class VideoPageView : UserControl
             return;
         }
 
-        LoadSubtitleButton.IsEnabled = false;
         SubtitleError.IsVisible = false;
         try
         {
@@ -83,10 +82,6 @@ public partial class VideoPageView : UserControl
         {
             SubtitleError.Text = $"Could not load subtitles. {error.Message}";
             SubtitleError.IsVisible = true;
-        }
-        finally
-        {
-            LoadSubtitleButton.IsEnabled = true;
         }
     }
 }
