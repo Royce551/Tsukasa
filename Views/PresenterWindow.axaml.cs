@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
+using System.Threading;
 using Tsukasa.Models;
+using Tsukasa.Services;
 using Tsukasa.Views.Dialogs;
 using Avalonia;
 using Avalonia.Controls;
@@ -15,10 +17,14 @@ namespace Tsukasa.Views;
 public partial class PresenterWindow : Window
 {
     private readonly DispatcherTimer scheduleTimer;
+    private readonly CancellationTokenSource downloadCancellation = new();
+    private bool isMpvInstalled;
 
     public PresenterWindow()
     {
         InitializeComponent();
+        isMpvInstalled = MpvInstaller.IsInstalled();
+        UpdateMpvButtons();
         scheduleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         scheduleTimer.Tick += UpdateSchedule;
         Opened += (_, _) =>
@@ -31,7 +37,48 @@ public partial class PresenterWindow : Window
             UpdateSchedule(this, EventArgs.Empty);
             scheduleTimer.Start();
         };
-        Closed += (_, _) => scheduleTimer.Stop();
+        Closed += (_, _) =>
+        {
+            scheduleTimer.Stop();
+            downloadCancellation.Cancel();
+        };
+    }
+
+    private void UpdateMpvButtons()
+    {
+        DownloadMpvButton.IsVisible = !isMpvInstalled;
+        ImportButton.IsEnabled = isMpvInstalled;
+    }
+
+    private async void DownloadMpvClicked(object? sender, RoutedEventArgs e)
+    {
+        DownloadMpvButton.IsEnabled = false;
+        DownloadMpvButton.Content = "Downloading MPV...";
+        BrowseError.IsVisible = false;
+        try
+        {
+            await MpvInstaller.InstallAsync(downloadCancellation.Token);
+            isMpvInstalled = true;
+            if (DataContext is PresentationContext presentation)
+            {
+                presentation.RefreshVersionInformation();
+            }
+        }
+        catch (OperationCanceledException) when (downloadCancellation.IsCancellationRequested)
+        {
+            // Closing the presenter cancels its download without displaying an error.
+        }
+        catch (Exception error)
+        {
+            BrowseError.Text = $"Could not install MPV. {error.Message}";
+            BrowseError.IsVisible = true;
+        }
+        finally
+        {
+            DownloadMpvButton.Content = "Download MPV";
+            DownloadMpvButton.IsEnabled = true;
+            UpdateMpvButtons();
+        }
     }
 
     private void UpdateSchedule(object? sender, EventArgs e)
@@ -156,7 +203,7 @@ public partial class PresenterWindow : Window
 
     private async void ImportAniPointClicked(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not PresentationContext presentation)
+        if (!isMpvInstalled || DataContext is not PresentationContext presentation)
         {
             return;
         }
@@ -182,7 +229,7 @@ public partial class PresenterWindow : Window
         }
         finally
         {
-            ImportButton.IsEnabled = true;
+            UpdateMpvButtons();
         }
     }
 

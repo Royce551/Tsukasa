@@ -7,7 +7,7 @@
         xmlns:behaviors="using:Tsukasa.Behaviors"
         x:Class="Tsukasa.Views.PresenterWindow"
         x:DataType="local:PresentationContext"
-        Title="Tsukasa" Width="1300" Height="600" Opened="Window_Opened"
+        Title="Tsukasa - Presenter Window" Width="1300" Height="600" Opened="Window_Opened"
         Background="{DynamicResource BackgroundColor}">
     <Window.DataTemplates>
         <local:ViewLocator ViewNamespace="Tsukasa.Views.Presenter" />
@@ -17,12 +17,14 @@
     </Window.DataTemplates>
     <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
         <Panel Background="{DynamicResource SecondaryColor}" HorizontalAlignment="Stretch">
-            <DockPanel Margin="10,5" LastChildFill="False" HorizontalAlignment="Stretch">
+            <DockPanel Margin="10,5" HorizontalAlignment="Stretch">
+                <Button DockPanel.Dock="Left" x:Name="DownloadMpvButton" Margin="0,0,10,0" Click="DownloadMpvClicked"
+                        Background="{DynamicResource AccentColor}" Foreground="{DynamicResource PrimaryTextColorOverAccent}">Download MPV</Button>
                 <Button DockPanel.Dock="Left" Click="ContentFullscreenClicked">Toggle content window fullscreen</Button>
                 <Button DockPanel.Dock="Left" Margin="10,0,0,0" Click="ArrangeWindowsClicked">Arrange windows</Button>
-                <Button DockPanel.Dock="Right" x:Name="ImportButton" Click="ImportAniPointClicked">Import AniPoint ballot...</Button>
+                <Button DockPanel.Dock="Right" x:Name="ImportButton" IsEnabled="False" Click="ImportAniPointClicked">Import AniPoint ballot...</Button>
                 <Button DockPanel.Dock="Right" Margin="0,0,10,0">Reset</Button>
-                <TextBlock DockPanel.Dock="Right" Margin="0,0,10,0" x:Name="BrowseError" IsVisible="False" TextWrapping="Wrap" />
+                <TextBlock DockPanel.Dock="Right" Margin="0,0,10,0" x:Name="BrowseError" IsVisible="False" Text="Testing" VerticalAlignment="Center" HorizontalAlignment="Center" FontWeight="Bold" Foreground="Red" TextWrapping="Wrap" />
             </DockPanel>
         </Panel>
 
@@ -70,7 +72,7 @@
                                 <TextBlock Grid.ColumnSpan="2" Grid.Row="4" Margin="5,5,0,0" Text="No video file"
                                            FontWeight="Bold" IsVisible="{Binding !HasVideoFile}"/>
                                 <TextBlock Grid.ColumnSpan="2" Grid.Row="4" Margin="5,5,0,0" Text="{Binding FileName}"
-                                           FontWeight="Normal" Foreground="{DynamicResource SecondaryTextColor}"
+                                           FontWeight="Normal" Foreground="{DynamicResource SecondaryTextColor}" FontSize="10"
                                            TextTrimming="CharacterEllipsis" IsVisible="{Binding HasVideoFile}"/>
                                 <Grid Grid.ColumnSpan="2" Grid.Row="5" ColumnDefinitions="*,*" Margin="5,5,5,0"
                                       IsVisible="{Binding HasVideoFile}">

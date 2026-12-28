@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,6 +15,7 @@ using Tsukasa.ViewModels;
 using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using HanumanInstitute.LibMpv;
 
 namespace Tsukasa;
 
@@ -36,6 +38,32 @@ public sealed partial class PresentationContext : ObservableObject
         CurrentPage = new QueueSetupPageViewModel(this);
         Queue.CollectionChanged += OnQueueChanged;
         CurrentContent = Queue.Setup;
+    }
+
+    public string VersionInformation
+    {
+        get
+        {
+            var appVersion = typeof(App).Assembly.GetName().Version!.ToString(3);
+            var mpvVersion = "MPV not installed";
+            // Avoid initializing the native loader before MPV has been downloaded.
+            if (!Avalonia.Controls.Design.IsDesignMode && MpvInstaller.IsInstalled())
+            {
+                using var context = new MpvContext();
+                mpvVersion = context.MpvVersion.Get();
+            }
+
+            return string.Join(Environment.NewLine,
+                $"Tsukasa {appVersion}",
+                RuntimeInformation.FrameworkDescription,
+                RuntimeInformation.OSDescription,
+                mpvVersion);
+        }
+    }
+
+    public void RefreshVersionInformation()
+    {
+        OnPropertyChanged(nameof(VersionInformation));
     }
 
     public PresentationQueue Queue { get; } = new();

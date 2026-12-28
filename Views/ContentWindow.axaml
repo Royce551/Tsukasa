@@ -6,7 +6,7 @@
         xmlns:controls="using:Tsukasa.Controls"
         x:Class="Tsukasa.Views.ContentWindow"
         x:DataType="local:PresentationContext"
-        Title="Tsukasa" Width="900" Height="600"
+        Title="Tsukasa - Content Window" Width="900" Height="600"
         Background="{DynamicResource BackgroundColor}">
     <Window.DataTemplates>
         <local:ViewLocator ViewNamespace="Tsukasa.Views.Content" />

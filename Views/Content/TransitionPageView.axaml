@@ -8,7 +8,7 @@
              x:DataType="vm:TransitionPageViewModel">
     <Viewbox Stretch="Uniform">
         <ThemeVariantScope RequestedThemeVariant="Dark">
-			<StackPanel Width="400" Margin="10" VerticalAlignment="Center">
+			<StackPanel Width="400" Margin="200" VerticalAlignment="Center">
                 <!--<Image Margin="-10,-10,-10,20" HorizontalAlignment="Stretch" Source="{Binding Video.BannerImage}" RenderOptions.BitmapInterpolationMode="HighQuality"/>-->
 				<TextBlock Text="Next up:" FontWeight="Bold" FontSize="18"/>
                 <DockPanel>
