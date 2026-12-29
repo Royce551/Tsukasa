@@ -1,0 +1,45 @@
+name: Linux CI
+
+on:
+  push:
+  workflow_dispatch:
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        arch: [x64, arm64]
+      fail-fast: false
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish Tsukasa
+        run: dotnet publish Tsukasa.csproj -c Release -r linux-${{ matrix.arch }} --self-contained -o bin/ci/linux-${{ matrix.arch }}
+
+      - name: Package Tsukasa
+        run: |
+          archive=tsukasa-linux-${{ matrix.arch }}.tar.gz
+          chmod +x bin/ci/linux-${{ matrix.arch }}/Tsukasa
+          tar -czf "$archive" -C bin/ci/linux-${{ matrix.arch }} .
+          tar -tvzf "$archive" ./Tsukasa | grep -q '^-rwx'
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: tsukasa-linux-${{ matrix.arch }}
+          path: tsukasa-linux-${{ matrix.arch }}.tar.gz
+          compression-level: 0
+          if-no-files-found: error
